@@ -56,7 +56,7 @@ export default async function MenuPage() {
           {allSoldOut && (
             <div
               role="status"
-              className="bg-info text-info-content rounded-box mb-7 flex items-start gap-3 px-4 py-3.5"
+              className="bg-info text-info-content rounded-box mb-7 flex items-start lg:mb-8 gap-3 px-4 py-3.5"
             >
               <Info aria-hidden size={22} className="shrink-0" />
               <p className="flex-1 text-[15px] leading-5.5 font-medium">{t('allSoldOut')}</p>

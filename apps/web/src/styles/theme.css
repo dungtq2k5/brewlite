@@ -32,3 +32,24 @@
   --depth: 1;
   --noise: 0;
 }
+
+/* The frames' Button has 20 px side padding (DaisyUI's `btn`: 16). Every size scaled the same
+   way, ×1.25; `btn-square` and `btn-circle` set their own padding and stay as they are. */
+.btn {
+  --btn-p: 1.25rem;
+}
+.btn-xs {
+  --btn-p: 0.625rem;
+}
+.btn-sm {
+  --btn-p: 0.9375rem;
+}
+.btn-md {
+  --btn-p: 1.25rem;
+}
+.btn-lg {
+  --btn-p: 1.5625rem;
+}
+.btn-xl {
+  --btn-p: 1.875rem;
+}

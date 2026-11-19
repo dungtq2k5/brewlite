@@ -134,13 +134,19 @@ export function CategoryNav({
       <h1 className="sr-only text-3xl font-bold lg:not-sr-only lg:mb-4">{title}</h1>
       {/* On a desktop the field heads the sticky list; on a phone it sits above the first section. */}
       <MenuSearch count={count} className="hidden lg:mb-4 lg:block" />
+      {/* 56 px with its border, as drawn: 6 px, the 44-px chips, 5 px and the border. No chip left
+          (a search with no match): the same 56-px band, empty and borderless, so the field stays
+          72 px under the header while typing (D09: `116:5093`). */}
       <nav
         ref={bar}
         aria-label={t('nav.label')}
-        className="bg-base-100 border-base-300 sticky top-(--bl-header-h,3.5rem) z-20 -mx-4 -mt-1 border-b px-4 lg:static lg:mx-0 lg:mt-0 lg:border-0 lg:px-0"
+        aria-hidden={items.length === 0 || undefined}
+        className={`bg-base-100 border-base-300 sticky top-(--bl-header-h,3.5rem) z-20 -mx-4 -mt-1 px-4 lg:static lg:mx-0 lg:mt-0 lg:border-0 lg:px-0 ${
+          items.length === 0 ? 'min-h-14 lg:min-h-0' : 'border-b'
+        }`}
       >
         <ul
-          className={`flex gap-2 overflow-x-auto py-1.5 scrollbar-none lg:flex-col lg:gap-1 lg:overflow-visible lg:py-0 ${
+          className={`flex gap-2 overflow-x-auto pt-1.5 pb-1.25 scrollbar-none lg:flex-col lg:gap-1 lg:overflow-visible lg:py-0 ${
             items.length === 0 ? 'hidden' : ''
           }`}
         >

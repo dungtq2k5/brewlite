@@ -103,15 +103,15 @@ export const STATES: Record<string, State> = {
   // Customer — cart (D03)
   'customer-cart-empty': {
     route: '/cart',
-    widths: { ...at390('54:3523'), 1280: { node: '169:10935', frame: 800 } },
+    widths: { ...at390('54:3523'), 1280: { node: '169:10935', frame: 900 } },
   },
   'customer-cart-guest': {
     route: '/cart',
-    widths: { ...at390('54:3580'), 1280: { node: '169:11001', frame: 800 } },
+    widths: { ...at390('54:3580'), 1280: { node: '169:11001', frame: 900 } },
   },
   'customer-cart-signed-in': {
     route: '/cart',
-    widths: { ...at390('54:3687'), 1280: { node: '169:11070', frame: 800 } },
+    widths: { ...at390('54:3687'), 1280: { node: '169:11070', frame: 900 } },
   },
   'customer-cart-signed-in-vi': { route: '/cart', widths: at390('54:3863') },
   'customer-cart-full': { route: '/cart', widths: at390('54:4042') },

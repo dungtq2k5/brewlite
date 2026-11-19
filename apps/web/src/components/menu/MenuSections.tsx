@@ -53,7 +53,7 @@ export function MenuSections({
       <MenuSearch count={count} className="mb-7 lg:hidden" />
       {searching && count === 0 ? (
         <div className="flex flex-col items-center gap-3 pt-12 text-center">
-          <p className="text-lg leading-[26px] font-semibold">
+          <p className="text-lg leading-6.5 font-semibold">
             {t('search.none', { q: query.trim() })}
           </p>
           <p className="text-base-content/72 text-sm leading-5">{t('search.hint')}</p>
@@ -72,7 +72,7 @@ export function MenuSections({
               <h2
                 id={`cat-heading-${section.category.id}`}
                 tabIndex={-1}
-                className="mb-3 scroll-mt-[calc(var(--bl-header-h,3.5rem)+var(--bl-nav-h,3.75rem)+0.75rem)] text-[22px] leading-[30px] font-bold lg:scroll-mt-[calc(var(--bl-header-h,3.5rem)+2.5rem)]"
+                className="mb-3 scroll-mt-[calc(var(--bl-header-h,3.5rem)+var(--bl-nav-h,3.75rem)+0.75rem)] text-[22px] leading-7.5 font-bold lg:mb-4 lg:text-2xl lg:leading-8 lg:scroll-mt-[calc(var(--bl-header-h,3.5rem)+2.5rem)]"
               >
                 {localized(section.category.name, locale)}
               </h2>
