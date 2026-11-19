@@ -15,8 +15,9 @@ export async function Header({ me }: Readonly<{ me: MeResponseDto | null }>) {
         <Logo />
         <div className="ml-auto flex items-center gap-0.5 lg:gap-2">
           <LanguageSwitch />
-          {/* After the account control from `lg`, as drawn (D09). */}
-          <div className="flex lg:order-last">
+          {/* The cart sits before the account control on a phone and after it from `lg`, as drawn
+              (D09). One copy shows at each width, so the focus order is the visual order. */}
+          <div className="flex lg:hidden">
             <CartButton />
           </div>
           {me ? (
@@ -28,6 +29,9 @@ export async function Header({ me }: Readonly<{ me: MeResponseDto | null }>) {
               {t('header.signIn')}
             </Link>
           )}
+          <div className="hidden lg:flex">
+            <CartButton />
+          </div>
         </div>
       </div>
     </header>

@@ -10,7 +10,7 @@ import { cancelOrder } from '@/actions/orders';
 import { formatVnd, localized } from '@/i18n/format';
 import type { Locale } from '@/i18n/settings';
 import { useCart } from '@/lib/cart/CartProvider';
-import { formatOrderDate } from '@/lib/order-date';
+import { orderDateParts } from '@/lib/order-date';
 import { clockTime } from '@/lib/order/deadline';
 import { Alert } from '../Alert';
 import { QuoteSummary } from '../checkout/QuoteSummary';
@@ -52,6 +52,13 @@ export function OrderView({
 }: Readonly<{ order: OrderResponseDto; payment: PaymentResponseDto | null; returned: boolean }>) {
   const { t, i18n } = useTranslation(['orders', 'menu']);
   const locale = i18n.language as Locale;
+  // *Placed today at 14:20* · *Placed yesterday at 08:12* · *Placed 21 Oct at 17:45*.
+  const placedLine = (iso: string) => {
+    const { day, time } = orderDateParts(iso, locale);
+    if (day === 'today') return t('order.placedToday', { time });
+    if (day === 'yesterday') return t('order.placedYesterday', { time });
+    return t('order.placedOn', { date: day, time });
+  };
   const router = useRouter();
   const message = useErrorMessage();
   const { clearIfPlaced } = useCart();
@@ -192,7 +199,7 @@ export function OrderView({
                 data-variable
                 className="text-base-content/72 self-stretch text-[13px] leading-[18px]"
               >
-                {t('order.placed', { date: formatOrderDate(order.createdAt, locale) })}
+                {placedLine(order.createdAt)}
               </p>
             </header>
           )}

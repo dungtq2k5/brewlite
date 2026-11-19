@@ -306,7 +306,7 @@ test('customer-checkout-points-all-vi', async ({ page, baseURL }) => {
   await vietnamese(page.context(), baseURL!);
   await atCheckout(page);
   await usePoints(page, '176\\.000\\s₫');
-  await expect(page.getByText(/^Đang dùng 60 điểm/)).toBeVisible();
+  await expect(page.getByText(/^Dùng 60 điểm/)).toBeVisible();
   await look(page, 'customer-checkout-points-all-vi');
 });
 

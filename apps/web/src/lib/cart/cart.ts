@@ -31,6 +31,8 @@ export interface CartLine {
   name: LocalizedText;
   imageUrl: string | null;
   size: ProductSize;
+  /** The product has a single size: the line says *One size*, not the size code's name. */
+  oneSize?: true;
   basePriceVnd: number;
   sizeDeltaVnd: number;
   toppings: CartTopping[];

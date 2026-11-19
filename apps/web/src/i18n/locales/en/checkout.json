@@ -17,8 +17,10 @@
     "labelUnpriced": "Place order",
     "placing": "Placing order…",
     "hold": "We hold your order for {{minutes}} minutes while you pay.",
-    "blocked": "Remove or change the drink above to continue.",
-    "pointsHint": "Points are taken when you place the order and come back if it’s cancelled."
+    "pointsHint": "Points are taken when you place the order and come back if it’s cancelled.",
+    "blockedUnavailable": "Remove the sold-out items to continue.",
+    "blockedStock": "Lower the quantity above to continue.",
+    "blockedOther": "Fix the item above to continue."
   },
   "refusal": {
     "products_one": "{{count}} item sold out since you added it. Remove it to continue.",
@@ -43,7 +45,8 @@
     "apply": "Apply",
     "applying": "Applying…",
     "applied": "{{code}} · −{{amount}}",
-    "remove": "Remove"
+    "remove": "Remove",
+    "placeholder": "e.g. WELCOME10"
   },
   "note": {
     "label": "Note for the barista",
@@ -73,6 +76,8 @@
     },
     "changed_one": "Your balance changed — you now have {{count}} point.",
     "changed_other": "Your balance changed — you now have {{count}} points.",
-    "total": "New total {{total}}"
+    "total": "New total {{total}}",
+    "haveNow_one": "You have {{count}} point now",
+    "haveNow_other": "You have {{count}} points now"
   }
 }

@@ -16,8 +16,10 @@
     "labelUnpriced": "Đặt món",
     "placing": "Đang đặt món…",
     "hold": "Đơn được giữ {{minutes}} phút trong lúc bạn thanh toán.",
-    "blocked": "Bỏ hoặc chỉnh món ở trên để tiếp tục.",
-    "pointsHint": "Điểm được trừ khi đặt món và hoàn lại nếu đơn bị hủy."
+    "pointsHint": "Điểm được trừ khi đặt món và hoàn lại nếu đơn bị hủy.",
+    "blockedUnavailable": "Bỏ các món đã hết để tiếp tục.",
+    "blockedStock": "Giảm số lượng ở trên để tiếp tục.",
+    "blockedOther": "Sửa món ở trên để tiếp tục."
   },
   "refusal": {
     "products_other": "{{count}} món đã hết từ lúc bạn thêm vào. Bỏ chúng để tiếp tục.",
@@ -41,7 +43,8 @@
     "apply": "Áp dụng",
     "applying": "Đang áp dụng…",
     "applied": "{{code}} · −{{amount}}",
-    "remove": "Bỏ"
+    "remove": "Bỏ",
+    "placeholder": "vd. WELCOME10"
   },
   "note": {
     "label": "Ghi chú cho barista",
@@ -52,7 +55,7 @@
   "yourOrder": "Đơn của bạn",
   "points": {
     "use_other": "Dùng {{count}} điểm · −{{amount}}",
-    "using_other": "Đang dùng {{count}} điểm · −{{amount}}",
+    "using_other": "Dùng {{count}} điểm · −{{amount}}",
     "have_other": "Bạn có {{count}} điểm",
     "fewer": "Dùng ít hơn",
     "upTo": "tối đa {{max}} · chạm số để nhập",
@@ -66,6 +69,7 @@
       "FLOOR": "Điểm không thể làm tổng dưới {{min}}."
     },
     "changed_other": "Số điểm đã thay đổi — giờ bạn còn {{count}} điểm.",
-    "total": "Tổng mới {{total}}"
+    "total": "Tổng mới {{total}}",
+    "haveNow_other": "Giờ bạn có {{count}} điểm"
   }
 }

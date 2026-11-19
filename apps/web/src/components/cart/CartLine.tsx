@@ -36,7 +36,10 @@ export function CartLine({
   const locale = i18n.language as Locale;
   const name = localized(line.name, locale);
   const toppings = line.toppings.map((tp) => localized(tp.name, locale)).join(', ');
-  const details = [t(`menu:product.size.name.${line.size}`), toppings].filter(Boolean).join(' · ');
+  const sizeName = line.oneSize
+    ? t('menu:product.size.oneSize')
+    : t(`menu:product.size.name.${line.size}`);
+  const details = [sizeName, toppings].filter(Boolean).join(' · ');
   const prices =
     pricing === 'cart'
       ? { unit: unitPriceVnd(line), total: lineTotalVnd(line) }

@@ -23,7 +23,7 @@
     "ticket": "Order {{no}}",
     "live": "Live",
     "reconnecting": "Reconnecting…",
-    "note": "Your note",
+    "note": "Note",
     "message": {
       "PENDING": {
         "title": "Waiting for payment",
@@ -105,14 +105,14 @@
       "warning_one": "{{count}} min left — the order is held until then",
       "warning_other": "{{count}} min left — the order is held until then",
       "passed": "Time’s up",
-      "released": "This order was cancelled and its items released.",
-      "announce": "{{count}} minutes left to pay this order."
+      "announce": "{{count}} minutes left to pay this order.",
+      "releasing": "This order will be cancelled, and its items are no longer held for you."
     },
     "pay": {
       "title": "Pay {{amount}}",
       "secure": "Secure · Stripe",
       "test": "Test payment",
-      "loading": "Getting your payment ready…",
+      "loading": "Loading secure payment…",
       "fakeNote": "Test mode — no real payment. For demos and tests only.",
       "simulateSuccess": "Simulate success",
       "simulateFailure": "Simulate failure",
@@ -128,17 +128,20 @@
       "closed": "Your payment session closed. Nothing was charged — start it again.",
       "notPayable": {
         "body": "This order wasn’t paid in time, so it was cancelled. Nothing was charged — your cart is still here.",
-        "action": "Back to cart"
+        "action": "Back to cart",
+        "bodyPending": "This order wasn’t paid in time, so it will be cancelled. Nothing was charged — your cart is still here."
       },
       "noStripeKey": "Card payments aren’t set up on this device."
     },
-    "placed": "Placed · {{date}}",
     "yourOrder": "Your order",
     "items_one": "{{count}} item",
     "items_other": "{{count}} items",
     "pointsReturned_one": "{{count}} point returned to your balance.",
     "pointsReturned_other": "{{count}} points returned to your balance.",
     "pointsBack_one": "Your {{count}} point is back in your balance.",
-    "pointsBack_other": "Your {{count}} points are back in your balance."
+    "pointsBack_other": "Your {{count}} points are back in your balance.",
+    "placedToday": "Placed today at {{time}}",
+    "placedYesterday": "Placed yesterday at {{time}}",
+    "placedOn": "Placed {{date}} at {{time}}"
   }
 }

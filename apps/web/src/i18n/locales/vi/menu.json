@@ -19,7 +19,8 @@
         "M": "Vừa",
         "L": "Lớn"
       },
-      "single": "Một cỡ · {{price}}"
+      "single": "Một cỡ · {{price}}",
+      "oneSize": "Một cỡ"
     },
     "toppings": {
       "heading": "Topping",

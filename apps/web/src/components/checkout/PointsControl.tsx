@@ -58,7 +58,7 @@ export function PointsControl({
               : t('points.use', { count: shown, amount })}
           </p>
           <p className="text-[13px] leading-[18px] opacity-75">
-            {t('points.have', { count: quote.pointsBalance })}
+            {t(warning ? 'points.haveNow' : 'points.have', { count: quote.pointsBalance })}
           </p>
         </div>
         <input

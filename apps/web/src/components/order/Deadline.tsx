@@ -70,7 +70,8 @@ export function Deadline({
           className={`text-[13px] leading-[18px] ${passed || warning ? '' : 'text-base-content/75'}`}
         >
           {view.state === 'passed'
-            ? t('order.deadline.released')
+            ? // Shown only while the order is still payable: the expiry job has not cancelled it yet.
+              t('order.deadline.releasing')
             : t(warning ? 'order.deadline.warning' : 'order.deadline.left', {
                 count: view.minutes,
               })}

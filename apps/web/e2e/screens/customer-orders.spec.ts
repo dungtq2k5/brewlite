@@ -65,7 +65,7 @@ test('customer-pay-loading', async ({ page }) => {
   await holdServerActions(page, `/orders/${order.id}`);
   try {
     await page.goto(`/orders/${order.id}`);
-    await expect(page.getByRole('status').getByText('Getting your payment ready…')).toBeVisible();
+    await expect(page.getByRole('status').getByText('Loading secure payment…')).toBeVisible();
     await look(page, 'customer-pay-loading');
   } finally {
     await page.unrouteAll({ behavior: 'ignoreErrors' });

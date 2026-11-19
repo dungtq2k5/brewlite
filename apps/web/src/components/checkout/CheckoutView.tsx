@@ -293,8 +293,9 @@ export function CheckoutView() {
   }
 
   return (
-    // Phone: one column — the wrappers are `contents` and `order` puts points before the note.
-    // Desktop (`66:3858`): lines, then promo | note on the left; points, summary, Place on the right.
+    // One DOM order for both widths, the order they are seen in (focus follows it — WCAG 2.4.3):
+    // lines, promo, note, then points, summary, Place. Phone: one column (the wrappers are
+    // `contents`). Desktop (`66:3858`): the first three on the left, the rest sticky on the right.
     <div className="mx-auto flex max-w-120 flex-col lg:max-w-none">
       {heading}
 
@@ -354,15 +355,13 @@ export function CheckoutView() {
               appliedLabel={appliedLabel}
               error={promoError}
             />
-            <div className="max-lg:order-2">
-              <NoteField value={note} onChange={setNote} />
-            </div>
+            <NoteField value={note} onChange={setNote} />
           </div>
         </div>
 
         <div className="contents lg:sticky lg:top-24 lg:flex lg:flex-col lg:gap-3">
           {priced && (
-            <div className="max-lg:order-1">
+            <div>
               <PointsControl
                 quote={priced}
                 choice={points}
@@ -378,7 +377,7 @@ export function CheckoutView() {
           <p className="sr-only" aria-live="polite">
             {announceVnd !== null && t('points.total', { total: formatVnd(announceVnd, locale) })}
           </p>
-          <div aria-busy={busy} className={`max-lg:order-3 ${busy ? 'opacity-60' : ''}`}>
+          <div aria-busy={busy} className={busy ? 'opacity-60' : undefined}>
             {refusal?.kind === 'total' ? (
               <div className="border-base-300 rounded-box border p-4">
                 <p className="mb-3 font-medium">
@@ -406,7 +405,7 @@ export function CheckoutView() {
 
           {/* Sticky at the foot of the screen; at the end of the page it sits 24 px under the
               summary, as in the frame — the main's bottom padding is taken back under it. */}
-          <div className="border-base-300 bg-base-100 sticky bottom-0 z-30 -mx-4 mt-1 -mb-[max(1.5rem,env(safe-area-inset-bottom))] border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] max-lg:order-4 lg:static lg:m-0 lg:border-0 lg:bg-transparent lg:p-0">
+          <div className="border-base-300 bg-base-100 sticky bottom-0 z-30 -mx-4 mt-1 -mb-[max(1.5rem,env(safe-area-inset-bottom))] border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:static lg:m-0 lg:border-0 lg:bg-transparent lg:p-0">
             <button
               type="button"
               onClick={onPlace}
@@ -428,7 +427,14 @@ export function CheckoutView() {
               {contended
                 ? t('refusal.contended')
                 : blocked
-                  ? t('place.blocked')
+                  ? t(
+                      // The frames' three hints: sold out · lower the quantity · anything else.
+                      refusal?.kind === 'products'
+                        ? 'place.blockedUnavailable'
+                        : refusal?.kind === 'stock' && !atPlace
+                          ? 'place.blockedStock'
+                          : 'place.blockedOther',
+                    )
                   : (priced?.pointsRedeemed ?? 0) > 0
                     ? t('place.pointsHint')
                     : t('place.hold', { minutes: ORDER_UNPAID_TTL_MS / 60_000 })}

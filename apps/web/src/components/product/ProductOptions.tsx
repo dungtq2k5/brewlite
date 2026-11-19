@@ -48,6 +48,7 @@ export function ProductOptions({
     name: product.name,
     imageUrl: product.imageUrl,
     size: size as ProductSize,
+    ...(sizes.length === 1 ? { oneSize: true as const } : {}),
     basePriceVnd: product.basePriceVnd,
     sizeDeltaVnd: sizeDelta,
     toppings: chosenToppings.map((tp) => ({ id: tp.id, name: tp.name, priceVnd: tp.priceVnd })),

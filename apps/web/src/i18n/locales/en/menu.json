@@ -19,7 +19,8 @@
         "M": "Medium",
         "L": "Large"
       },
-      "single": "One size · {{price}}"
+      "single": "One size · {{price}}",
+      "oneSize": "One size"
     },
     "toppings": {
       "heading": "Toppings",

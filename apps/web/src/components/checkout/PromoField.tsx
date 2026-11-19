@@ -66,7 +66,7 @@ export function PromoField({
           autoCapitalize="characters"
           autoComplete="off"
           spellCheck={false}
-          placeholder="WELCOME10"
+          placeholder={t('promo.placeholder')}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-error` : undefined}
           className={`input border-base-content/50 flex-1 text-base ${error ? 'input-error border-2' : ''}`}

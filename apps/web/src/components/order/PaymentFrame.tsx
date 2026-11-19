@@ -106,7 +106,14 @@ export function PaymentFrame({
     return (
       <>
         <Notice type="error">
-          <p>{t('order.pay.notPayable.body')}</p>
+          <p>
+            {/* Still PENDING here means the deadline passed before the expiry job ran. */}
+            {t(
+              orderStatus === 'PENDING'
+                ? 'order.pay.notPayable.bodyPending'
+                : 'order.pay.notPayable.body',
+            )}
+          </p>
         </Notice>
         <Link href="/cart" className="btn btn-primary">
           {t('order.pay.notPayable.action')}

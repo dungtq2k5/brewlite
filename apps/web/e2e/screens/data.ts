@@ -80,6 +80,7 @@ export async function cartLines(specs: LineSpec[]) {
       name: product.name,
       imageUrl: product.imageUrl,
       size: size.size,
+      ...(detail.sizes.length === 1 ? { oneSize: true } : {}), // as the product page writes it
       basePriceVnd: detail.basePriceVnd,
       sizeDeltaVnd: size.priceDeltaVnd,
       toppings,
