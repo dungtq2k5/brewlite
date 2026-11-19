@@ -42,8 +42,10 @@ export function buildCsp(input: CspInput): string {
       'https://*.stripe.com',
       'https://identitytoolkit.googleapis.com',
       'https://securetoken.googleapis.com',
-      // Google sign-in's loader sends a telemetry beacon (`/js/gen_204`).
+      // Google sign-in's loader sends telemetry beacons (`apis.google.com/js/gen_204`,
+      // `www.google.com/images/cleardot.gif` — the first redirects to the second).
       'https://apis.google.com',
+      'https://www.google.com',
       ...(emulator ? [emulator] : []),
       ...(input.dev ? ['ws://localhost:*', 'ws://127.0.0.1:*'] : []),
     ],
