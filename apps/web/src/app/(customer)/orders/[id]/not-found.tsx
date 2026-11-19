@@ -1,4 +1,4 @@
-import { SearchX } from 'lucide-react';
+import { ChevronLeft, Receipt } from 'lucide-react';
 import Link from 'next/link';
 import { getT } from '@/i18n/server';
 
@@ -6,18 +6,27 @@ import { getT } from '@/i18n/server';
 export default async function OrderNotFound() {
   const { t } = await getT('orders');
   return (
-    <div className="mx-auto flex max-w-md flex-col items-center gap-4 px-4 py-12 text-center">
-      <span className="bg-base-200 grid h-24 w-24 place-items-center rounded-full">
-        <SearchX aria-hidden size={40} />
-      </span>
-      <h1 className="text-2xl font-bold">{t('order.notFound.title')}</h1>
-      <p>{t('order.notFound.body')}</p>
-      <Link href="/orders" className="btn btn-primary w-full">
-        {t('order.notFound.orders')}
+    <div className="flex flex-col gap-4">
+      <Link
+        href="/orders"
+        className="inline-flex min-h-11 items-center gap-1 self-start text-[15px] leading-[22px] font-medium"
+      >
+        <ChevronLeft aria-hidden size={20} />
+        {t('title')}
       </Link>
-      <Link href="/" className="btn btn-ghost w-full">
-        {t('order.notFound.menu')}
-      </Link>
+      <div className="mx-auto flex w-full max-w-md flex-col items-center gap-3.5 pt-20 text-center">
+        <span className="bg-secondary grid size-24 place-items-center rounded-full">
+          <Receipt aria-hidden size={40} strokeWidth={2} nonScalingStroke />
+        </span>
+        <h1 className="text-2xl font-bold">{t('order.notFound.title')}</h1>
+        <p className="text-base-content/75">{t('order.notFound.body')}</p>
+        <Link href="/orders" className="btn btn-primary w-full">
+          {t('order.notFound.orders')}
+        </Link>
+        <Link href="/" className="btn btn-ghost w-full">
+          {t('order.notFound.menu')}
+        </Link>
+      </div>
     </div>
   );
 }

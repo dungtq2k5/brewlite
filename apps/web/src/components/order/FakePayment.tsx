@@ -5,8 +5,9 @@ import { useTranslation } from 'react-i18next';
 import { fakeConfirm } from '@/actions/payments';
 import { useErrorMessage } from '../useErrorMessage';
 import { Alert } from '../Alert';
+import { Notice } from '../Notice';
 
-/** The test provider's frame: a note and two buttons that play the provider's webhook. */
+/** The test provider's frame: a warning note and two buttons that play the provider's webhook. */
 export function FakePayment({
   paymentId,
   onSucceeded,
@@ -26,7 +27,9 @@ export function FakePayment({
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-base-content/70 text-sm">{t('order.pay.fakeNote')}</p>
+      <Notice type="warning">
+        <p>{t('order.pay.fakeNote')}</p>
+      </Notice>
       {error && <Alert type="error">{error}</Alert>}
       <button
         type="button"
@@ -38,7 +41,7 @@ export function FakePayment({
       </button>
       <button
         type="button"
-        className="btn btn-outline"
+        className="btn btn-error"
         disabled={pending}
         onClick={() => confirm('FAILED')}
       >

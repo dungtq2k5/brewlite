@@ -1,5 +1,6 @@
 'use client';
 
+import { Check, CircleAlert } from 'lucide-react';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PROMO_CODE_MAX_LENGTH } from '@brewlite/contracts';
@@ -32,10 +33,18 @@ export function PromoField({
   if (appliedLabel) {
     return (
       <div>
-        <p className="mb-1 text-sm font-semibold">{t('promo.label')}</p>
-        <div className="bg-success/10 text-success rounded-field flex min-h-11 items-center justify-between gap-3 px-3 font-semibold">
-          <span>{appliedLabel}</span>
-          <button type="button" onClick={onRemove} className="min-h-11 underline">
+        <p className="mb-1.5 text-sm font-semibold">{t('promo.label')}</p>
+        {/* The frame's 10 % tint leaves the green text under 4.5:1 — 5 % keeps it readable. */}
+        <div className="bg-success/5 border-success/50 rounded-field flex min-h-11 items-center gap-2 border pr-1 pl-3.5">
+          <Check aria-hidden size={18} className="text-success shrink-0" />
+          <span className="text-success min-w-0 flex-1 text-[15px] leading-[22px] font-semibold">
+            {appliedLabel}
+          </span>
+          <button
+            type="button"
+            onClick={onRemove}
+            className="min-h-11 px-3 text-sm font-semibold underline"
+          >
             {t('promo.remove')}
           </button>
         </div>
@@ -45,7 +54,7 @@ export function PromoField({
 
   return (
     <div>
-      <label htmlFor={id} className="mb-1 block text-sm font-semibold">
+      <label htmlFor={id} className="mb-1.5 block text-sm font-semibold">
         {t('promo.label')}
       </label>
       <div className="flex gap-2">
@@ -60,7 +69,7 @@ export function PromoField({
           placeholder="WELCOME10"
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-error` : undefined}
-          className={`input flex-1 ${error ? 'input-error' : ''}`}
+          className={`input border-base-content/50 flex-1 text-base ${error ? 'input-error border-2' : ''}`}
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
               e.preventDefault();
@@ -71,13 +80,18 @@ export function PromoField({
         <button
           type="button"
           onClick={onApply}
-          disabled={applying || value.trim() === ''}
-          className="btn btn-secondary"
+          disabled={applying}
+          className="btn btn-secondary text-base"
         >
           {applying ? t('promo.applying') : t('promo.apply')}
         </button>
       </div>
-      <p id={`${id}-error`} aria-live="polite" className="text-error mt-1 min-h-0 text-sm">
+      <p
+        id={`${id}-error`}
+        aria-live="polite"
+        className={`text-error text-sm font-medium ${error ? 'mt-1.5 flex items-center gap-1.5' : ''}`}
+      >
+        {error && <CircleAlert aria-hidden size={16} className="shrink-0" />}
         {error}
       </p>
     </div>

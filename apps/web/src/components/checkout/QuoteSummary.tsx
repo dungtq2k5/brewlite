@@ -35,30 +35,30 @@ export function QuoteSummary({
 
   return (
     <div className="border-base-300 bg-base-100 rounded-box border p-4">
-      <dl className="flex flex-col gap-2">
-        <div className="flex justify-between">
+      <dl className="flex flex-col gap-2.5 text-[15px] leading-[22px]">
+        <div className="flex justify-between gap-2">
           <dt>{t('summary.subtotal')}</dt>
-          <dd className="tabular-nums">{money(subtotalVnd)}</dd>
+          <dd className="font-medium tabular-nums">{money(subtotalVnd)}</dd>
         </div>
         {promoDiscountVnd > 0 && promoCode && (
-          <div className="text-success flex justify-between font-medium">
+          <div className="text-success flex justify-between gap-2">
             <dt>{t('summary.promo', { code: promoCode })}</dt>
-            <dd className="tabular-nums">−{formatVnd(promoDiscountVnd, locale)}</dd>
+            <dd className="font-semibold tabular-nums">−{formatVnd(promoDiscountVnd, locale)}</dd>
           </div>
         )}
         {pointsRedeemed > 0 && (
-          <div className="text-primary flex justify-between font-medium">
+          <div className="text-primary flex justify-between gap-2">
             <dt>{t('summary.points', { count: pointsRedeemed })}</dt>
-            <dd className="tabular-nums">−{formatVnd(pointsDiscountVnd, locale)}</dd>
+            <dd className="font-semibold tabular-nums">−{formatVnd(pointsDiscountVnd, locale)}</dd>
           </div>
         )}
-        <div className="border-base-300 flex items-baseline justify-between border-t pt-2">
-          <dt className="font-semibold">{t('summary.total')}</dt>
-          <dd className="text-2xl font-extrabold tabular-nums">{money(totalVnd)}</dd>
+        <div className="border-base-300 flex items-center justify-between gap-2 border-t pt-2.5">
+          <dt className="text-[17px] leading-[25px] font-semibold">{t('summary.total')}</dt>
+          <dd className="text-2xl leading-8 font-bold tabular-nums">{money(totalVnd)}</dd>
         </div>
       </dl>
       {showPoints && (
-        <p className="text-primary mt-2 flex items-center gap-2 text-sm">
+        <p className="text-primary mt-2.5 flex items-center gap-1.5 text-sm font-medium">
           <Sparkles aria-hidden size={16} />
           {pointsEarnable === null || pointsEarnable === undefined
             ? t('summary.earnLater')

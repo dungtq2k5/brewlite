@@ -1,6 +1,6 @@
 'use client';
 
-import { Minus, Plus, Sparkles } from 'lucide-react';
+import { Info, Minus, Plus, Sparkles, TriangleAlert } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { QuoteResponseDto } from '@brewlite/api-client';
@@ -41,29 +41,30 @@ export function PointsControl({
   const max = Math.max(1, quote.pointsRedeemable);
   const current = choice.mode === 'some' ? Math.min(choice.n, max) : quote.pointsRedeemed;
   const setN = (n: number) => onChange({ mode: 'some', n: Math.min(Math.max(1, n), max) });
-  const stepper = 'btn btn-circle btn-ghost bg-base-100 size-11';
+  const stepper =
+    'bg-base-100 grid size-11 place-items-center rounded-full disabled:cursor-not-allowed disabled:bg-transparent disabled:opacity-30';
 
   return (
     <section
       aria-labelledby={`${id}-label`}
-      className={`rounded-box border p-4 ${on ? 'border-primary/40 bg-secondary' : 'border-base-300 bg-base-100'}`}
+      className={`rounded-box flex flex-col gap-2.5 p-4 ${on ? 'border-primary bg-secondary text-secondary-content border-[1.5px]' : 'border-base-300 bg-base-100 border'}`}
     >
-      <div className="flex items-start gap-3">
-        <Sparkles aria-hidden size={18} className="text-primary mt-0.5 shrink-0" />
-        <div className="min-w-0 flex-1">
-          <p id={`${id}-label`} className="font-semibold">
+      <div className="flex min-h-11 items-center gap-2.5">
+        <Sparkles aria-hidden size={22} className="text-primary shrink-0" />
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <p id={`${id}-label`} className="text-base leading-[22px] font-bold">
             {on
               ? t('points.using', { count: shown, amount })
               : t('points.use', { count: shown, amount })}
           </p>
-          <p className="text-base-content/70 text-sm">
+          <p className="text-[13px] leading-[18px] opacity-75">
             {t('points.have', { count: quote.pointsBalance })}
           </p>
         </div>
         <input
           type="checkbox"
           role="switch"
-          className="toggle toggle-primary"
+          className="toggle bg-base-content/45 text-base-100 checked:bg-primary checked:text-base-100 focus-visible:outline-primary me-3 border-0 [--size:1.625rem]"
           aria-label={t('points.switch', { count: quote.pointsBalance })}
           checked={on}
           disabled={quote.pointsRedeemable === 0}
@@ -74,7 +75,7 @@ export function PointsControl({
       {on && choice.mode === 'all' && quote.pointsRedeemable > 1 && (
         <button
           type="button"
-          className="mt-2 min-h-11 text-sm font-semibold underline"
+          className="text-primary -my-1 min-h-11 self-start text-sm font-semibold underline"
           onClick={() => setN(quote.pointsRedeemed)}
         >
           {t('points.fewer')}
@@ -82,8 +83,8 @@ export function PointsControl({
       )}
 
       {on && choice.mode === 'some' && (
-        <div className="mt-3 flex items-center gap-3">
-          <div className="bg-base-100 flex items-center rounded-full">
+        <div className="flex items-center gap-2.5">
+          <div className="bg-base-200 border-base-300 inline-flex shrink-0 items-center rounded-full border px-0.5">
             <button
               type="button"
               className={stepper}
@@ -91,12 +92,12 @@ export function PointsControl({
               disabled={current <= 1}
               onClick={() => setN(current - 1)}
             >
-              <Minus aria-hidden size={18} />
+              <Minus aria-hidden size={20} />
             </button>
             <input
               inputMode="numeric"
               aria-label={t('points.number')}
-              className="w-12 bg-transparent text-center font-bold tabular-nums"
+              className="w-9 bg-transparent text-center text-[17px] leading-6 font-semibold tabular-nums"
               value={typing ?? String(current)}
               onFocus={() => setTyping(String(current))}
               onChange={(e) => setTyping(e.target.value.replace(/\D/g, ''))}
@@ -115,25 +116,28 @@ export function PointsControl({
               disabled={current >= max}
               onClick={() => setN(current + 1)}
             >
-              <Plus aria-hidden size={18} />
+              <Plus aria-hidden size={20} />
             </button>
           </div>
-          <p className="text-base-content/70 text-sm">
+          <p className="text-[13px] leading-[18px] opacity-80">
             {t('points.upTo', { max: quote.pointsRedeemable })}
           </p>
         </div>
       )}
 
-      {cap && (
-        <p className="text-base-content/80 mt-2 text-sm">
+      {/* The balance warning takes the cap line's place — the frame shows one note, never both. */}
+      {cap && !warning && (
+        <p className="flex items-center gap-1.5 text-[13px] leading-[18px] font-medium">
+          <Info aria-hidden size={16} className="shrink-0" />
           {t(`points.cap.${cap}`, { min: formatVnd(MIN_PAYABLE_VND, locale) })}
         </p>
       )}
       {warning && (
         <p
           role="alert"
-          className="text-warning-content bg-warning/20 rounded-box mt-2 px-3 py-2 text-sm"
+          className="bg-warning text-warning-content flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[13px] leading-[18px] font-medium"
         >
+          <TriangleAlert aria-hidden size={16} className="shrink-0" />
           {warning}
         </p>
       )}

@@ -23,6 +23,7 @@ import { PaymentFrame } from './PaymentFrame';
 import { RefundNotice } from './RefundNotice';
 import { StatusBadge } from './StatusBadge';
 import { Timeline } from './Timeline';
+import { Notice } from '../Notice';
 import { useOrderStream } from './useOrderStream';
 
 /** Statuses after which the cart that made the order is spent (handoff decision 6). */
@@ -130,58 +131,90 @@ export function OrderView({
   const sentence = status === 'CANCELLED' ? t(messageKey(order), { note: order.cancelNote }) : '';
 
   const itemCount = order.lines.reduce((sum, line) => sum + line.qty, 0);
+  const cancelledTone = order.cancelReason === 'STAFF' ? 'warning' : 'info';
+  const liveRow = (live || reconnecting) && (
+    <>
+      {live && (
+        <span className="text-base-content/72 flex items-center gap-1.5 text-[13px] leading-[18px] font-medium">
+          <span aria-hidden className="bg-success size-2 rounded-full" />
+          {t('order.live')}
+        </span>
+      )}
+      {reconnecting && (
+        <span
+          role="status"
+          className="text-base-content/72 flex items-center gap-1.5 text-[13px] leading-[18px] font-medium"
+        >
+          <span aria-hidden className="bg-base-content/40 size-2 rounded-full" />
+          {t('order.reconnecting')}
+        </span>
+      )}
+    </>
+  );
 
   return (
-    <div className="mx-auto max-w-5xl py-4 lg:py-8">
-      <Link href="/orders" className="mb-4 inline-flex min-h-11 items-center gap-1 font-medium">
-        <ChevronLeft aria-hidden size={18} />
+    <div className="flex flex-col gap-4">
+      <Link
+        href="/orders"
+        className="inline-flex min-h-11 items-center gap-1 self-start text-[15px] leading-[22px] font-medium"
+      >
+        <ChevronLeft aria-hidden size={20} />
         {t('title')}
       </Link>
-      <div className="grid gap-6 lg:grid-cols-2 lg:items-start lg:gap-12">
-        <div className="flex flex-col gap-5">
-          <header className="flex flex-col items-center gap-3 text-center">
-            {!ready && <OrderTicket orderNo={order.orderNo} size="large" />}
-            <div className="flex flex-wrap items-center justify-center gap-3">
-              <StatusBadge status={status} />
-              {live && (
-                <span className="text-success flex items-center gap-1 text-sm font-medium">
-                  <span aria-hidden className="bg-success size-2 rounded-full" />
-                  {t('order.live')}
-                </span>
-              )}
-              {reconnecting && (
-                <span role="status" className="text-warning text-sm font-medium">
-                  {t('order.reconnecting')}
-                </span>
-              )}
-            </div>
-            <p className="text-base-content/70 text-sm">
-              {t('order.placed', { date: formatOrderDate(order.createdAt, locale) })}
-            </p>
-          </header>
-
-          {/* READY is loud: the whole hero is the alert, so assistive tech reads it the moment it lands. */}
+      <div className="grid gap-4 lg:grid-cols-[560fr_480fr] lg:items-start lg:gap-20">
+        <div className="flex flex-col gap-4 lg:gap-5">
+          {/* READY is loud: the whole card is the alert, so assistive tech reads it the moment it
+              lands. It replaces the ticket header — only the stream's state stays above it. */}
           {ready ? (
-            <section
-              role="alert"
-              className="bg-base-100 border-success rounded-box flex flex-col items-center gap-3 border-2 p-6 text-center"
-            >
-              <OrderTicket orderNo={order.orderNo} size="large" tone="ready" />
-              <h1 className="text-2xl font-bold">{t('order.message.READY.title')}</h1>
-              <p>{t('order.message.READY.body', { no: order.orderNo })}</p>
-            </section>
+            <>
+              {liveRow && <div className="flex justify-center gap-2.5">{liveRow}</div>}
+              <section
+                role="alert"
+                className="bg-success text-success-content flex flex-col items-center gap-3 rounded-[20px] px-4 pt-6 pb-7 text-center"
+              >
+                <h1 className="text-[26px] leading-[34px] font-extrabold">
+                  {t('order.message.READY.title')}
+                </h1>
+                <OrderTicket orderNo={order.orderNo} size="large" tone="ready" />
+                <p data-variable className="self-stretch text-[17px] leading-[26px] font-semibold">
+                  {t('order.message.READY.body', { no: order.orderNo })}
+                </p>
+              </section>
+            </>
           ) : (
-            <section className="bg-base-200 rounded-box p-5">
-              {status === 'CANCELLED' ? (
-                <h1 className="text-lg font-semibold">{sentence}</h1>
-              ) : (
-                <>
-                  <h1 className="text-xl font-bold">{title}</h1>
-                  {body && <p className="mt-1">{body}</p>}
-                </>
+            <header className="flex flex-col items-center gap-3 py-2 text-center">
+              <OrderTicket orderNo={order.orderNo} size="large" />
+              <div className="flex flex-wrap items-center justify-center gap-2.5">
+                <StatusBadge status={status} />
+                {liveRow}
+              </div>
+              <p
+                data-variable
+                className="text-base-content/72 self-stretch text-[13px] leading-[18px]"
+              >
+                {t('order.placed', { date: formatOrderDate(order.createdAt, locale) })}
+              </p>
+            </header>
+          )}
+
+          {/* Unpaid, the deadline and the payment frame say it all (frames 63:1664…2536): the
+              heading stays for assistive tech. Cancelled, the one sentence is a filled notice. */}
+          {!ready && payable && <h1 className="sr-only">{title}</h1>}
+          {status === 'CANCELLED' && (
+            <Notice type={cancelledTone}>
+              <h1>{sentence}</h1>
+            </Notice>
+          )}
+          {!ready && !payable && status !== 'CANCELLED' && (
+            <section className="bg-base-200 rounded-box flex flex-col gap-1 px-4 py-3.5 lg:px-5 lg:py-4">
+              <h1 className="text-lg leading-[26px] font-bold lg:text-xl lg:leading-7">{title}</h1>
+              {body && (
+                <p className="text-base-content/80 text-[15px] leading-[22px] lg:text-base lg:leading-6">
+                  {body}
+                </p>
               )}
               {status === 'PAID' && order.pointsEarned > 0 && (
-                <p className="text-primary mt-2 flex items-center gap-2 text-sm font-semibold">
+                <p className="text-primary flex items-center gap-1.5 pt-1 text-sm leading-5 font-semibold">
                   <Sparkles aria-hidden size={16} />
                   {t('order.points', { count: order.pointsEarned })}
                 </p>
@@ -197,9 +230,9 @@ export function OrderView({
 
           <RefundNotice order={order} />
           {status === 'CANCELLED' && !order.paidAt && order.pointsRedeemed > 0 && (
-            <Alert type="success">
-              {t('order.pointsReturned', { count: order.pointsRedeemed })}
-            </Alert>
+            <Notice type="success">
+              <p role="status">{t('order.pointsReturned', { count: order.pointsRedeemed })}</p>
+            </Notice>
           )}
           {cancelError && <Alert type="error">{cancelError}</Alert>}
 
@@ -224,37 +257,47 @@ export function OrderView({
             />
           )}
 
-          {!payable && <Timeline history={order.history} />}
           {status === 'COMPLETED' && <InstallInvitation variant="inline" />}
+          {!payable && <Timeline history={order.history} />}
         </div>
 
         <section
           aria-labelledby="order-title"
-          className="lg:bg-base-200 lg:rounded-box flex flex-col gap-3 lg:p-5"
+          className="lg:bg-base-200 flex flex-col gap-2 pt-1 lg:gap-2.5 lg:rounded-[20px] lg:p-6"
         >
-          <div className="flex items-baseline justify-between gap-3">
-            <h2 id="order-title" className="text-lg font-semibold">
+          <div className="flex items-baseline justify-between gap-2">
+            <h2
+              id="order-title"
+              className="text-lg leading-[26px] font-semibold lg:text-xl lg:leading-7"
+            >
               {t('order.yourOrder')}
             </h2>
-            <span className="text-base-content/70 text-sm">
+            <span className="text-base-content/72 text-[15px] leading-[22px] font-medium">
               {t('order.items', { count: itemCount })}
+              <span className="lg:hidden"> · {formatVnd(order.totalVnd, locale)}</span>
             </span>
           </div>
-          <ul>
+          <ul className="flex flex-col gap-2">
             {lines.map((line) => (
-              <li key={line.key} className="flex gap-3 py-2">
-                <span className="text-base-content/70 w-6 shrink-0 tabular-nums">{line.qty}×</span>
+              <li key={line.key} className="flex gap-2.5 py-1.5 text-[15px] leading-[22px]">
+                <span className="text-base-content/72 shrink-0 font-semibold tabular-nums">
+                  {line.qty}×
+                </span>
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold">{line.name}</p>
-                  {line.details && <p className="text-base-content/70 text-sm">{line.details}</p>}
+                  {line.details && (
+                    <p className="text-base-content/72 text-[13px] leading-[18px]">
+                      {line.details}
+                    </p>
+                  )}
                 </div>
-                <span className="font-semibold tabular-nums">{formatVnd(line.total, locale)}</span>
+                <span className="font-medium tabular-nums">{formatVnd(line.total, locale)}</span>
               </li>
             ))}
           </ul>
           {order.note && (
-            <p className="text-sm">
-              <span className="font-semibold">{t('order.note')}: </span>
+            <p className="text-base-content/72 flex gap-1.5 text-sm leading-5">
+              <span className="shrink-0 font-semibold">{t('order.note')}:</span>
               {order.note}
             </p>
           )}
@@ -269,19 +312,18 @@ export function OrderView({
         </section>
       </div>
 
-      {payable && (
-        <div className="mt-6 flex justify-center">
-          <button
-            type="button"
-            className="btn btn-ghost"
-            onClick={() => {
-              setCancelError(null);
-              setCancelOpen(true);
-            }}
-          >
-            {t('order.cancel.button')}
-          </button>
-        </div>
+      {/* Once the deadline has passed there is nothing left to cancel (frame 63:2536). */}
+      {payable && !deadlinePassed && (
+        <button
+          type="button"
+          className="btn btn-ghost"
+          onClick={() => {
+            setCancelError(null);
+            setCancelOpen(true);
+          }}
+        >
+          {t('order.cancel.button')}
+        </button>
       )}
       {cancelOpen && (
         <CancelSheet

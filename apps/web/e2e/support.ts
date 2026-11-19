@@ -10,7 +10,7 @@ import {
 
 export const GATEWAY = process.env.E2E_GATEWAY_URL ?? 'http://localhost:23100/api/v1';
 
-const DOCKER = ['/usr/bin/docker', '/usr/local/bin/docker'].find((p) => existsSync(p));
+export const DOCKER = ['/usr/bin/docker', '/usr/local/bin/docker'].find((p) => existsSync(p));
 
 /**
  * Every spec comes from one address — behind Caddy always the same one — and many sign in as the
@@ -129,7 +129,10 @@ export const test = base.extend<{
     async ({}, run) => {
       placedThisTest.length = 0;
       await run();
-      for (const orderId of placedThisTest.splice(0)) await finishOrder(orderId);
+      // One counter sign-in for all of them: the sign-in limit is ten per address per 15 minutes.
+      const orders = placedThisTest.splice(0);
+      const token = orders.length > 0 ? await staffToken() : '';
+      for (const orderId of orders) await finishOrder(orderId, token);
     },
     { auto: true },
   ],
@@ -389,8 +392,8 @@ export async function placeOrderAsNewCustomer(page: Page, product?: ProductDetai
  * account). A step already taken, or an order that never left `PENDING` or was cancelled, answers
  * `INVALID_STATE`, which is fine; anything else fails the test.
  */
-export async function finishOrder(orderId: string) {
-  const token = await staffToken();
+export async function finishOrder(orderId: string, token?: string) {
+  token ??= await staffToken();
   for (const to of ['PREPARING', 'READY', 'COMPLETED'] as const) {
     const { status, body } = await api<{ error?: { code: string } }>(
       `/staff/orders/${orderId}/status`,

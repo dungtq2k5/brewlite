@@ -1,6 +1,24 @@
+import { execFileSync } from 'node:child_process';
+import { newId } from '@brewlite/contracts';
 import type { BrowserContext, Page } from '@playwright/test';
 import { lineKey } from '../../src/lib/cart/cart';
-import { adminToken, api, productDetail, publicMenu, staffProducts, staffToken } from '../support';
+import {
+  adminToken,
+  api,
+  createAccount,
+  DOCKER,
+  expect,
+  PASSWORD,
+  productDetail,
+  publicMenu,
+  resetRateLimits,
+  signIn,
+  staffProducts,
+  staffToken,
+  statusOf,
+  trackOrder,
+  userToken,
+} from '../support';
 
 /** Every customer state but the hero's four loads with the hero dismissed (handoff §3.6). */
 export async function heroDismissed(context: BrowserContext, baseURL: string) {
@@ -141,4 +159,184 @@ export async function holdFiveSecondTimers(page: Page) {
     window.setTimeout = ((handler: TimerHandler, delay?: number, ...args: unknown[]) =>
       delay === 5000 ? 0 : original(handler, delay, ...args)) as typeof window.setTimeout;
   });
+}
+
+/** The cart most checkout and order frames draw (D03, D06): 2 × the tea with two toppings, the coffee, the peach tea. */
+export const FRAME_LINES: LineSpec[] = [
+  {
+    product: 'Brown sugar milk tea',
+    size: 'M',
+    toppings: ['Black tapioca pearls', 'Cheese foam'],
+    quantity: 2,
+  },
+  { product: 'Iced milk coffee', size: 'S' },
+  { product: 'Peach orange lemongrass tea', size: 'L', toppings: ['Peach slices'] },
+];
+/** The note the order frames draw. */
+export const FRAME_NOTE = 'Ít đá, ít ngọt';
+
+/** A fresh registered customer (never a seeded one — conventions §16.2), signed in on the page. */
+export async function customer(page: Page) {
+  const { email } = await createAccount();
+  const token = await userToken(email);
+  await signIn(page, email, PASSWORD);
+  await expect(page.getByRole('button', { name: 'account menu' })).toBeVisible();
+  return { email, token };
+}
+
+/** `lines` as the API's order items. */
+async function orderItems(lines: LineSpec[]) {
+  const { lines: built } = JSON.parse(await cartLines(lines)) as {
+    lines: { productId: string; size: string; toppings: { id: string }[]; quantity: number }[];
+  };
+  return built.map((l) => ({
+    productId: l.productId,
+    size: l.size,
+    toppingIds: l.toppings.map((t) => t.id),
+    qty: l.quantity,
+  }));
+}
+
+export interface PlacedOrder {
+  id: string;
+  orderNo: string;
+  expiresAt: string;
+}
+
+/** An order placed through the API — the frames' cart unless `lines` says otherwise. */
+export async function placeOrder(
+  token: string,
+  options: { lines?: LineSpec[]; promoCode?: string; note?: string; pointsToRedeem?: number } = {},
+): Promise<PlacedOrder> {
+  const { lines = FRAME_LINES, ...rest } = options;
+  const placed = await api<{ data: PlacedOrder }>('/orders', {
+    method: 'POST',
+    token,
+    headers: { 'Idempotency-Key': newId() },
+    body: JSON.stringify({ items: await orderItems(lines), ...rest }),
+  });
+  if (placed.status !== 201) throw new Error(`placing answered ${placed.status}`);
+  return placed.body.data;
+}
+
+/** Starts the order's payment (as the order page would); `null` when the provider is not the fake. */
+export async function startPayment(token: string, orderId: string) {
+  const { body } = await api<{ data: { id: string; provider: string } }>('/payments', {
+    method: 'POST',
+    token,
+    headers: { 'Idempotency-Key': newId() },
+    body: JSON.stringify({ orderId }),
+  });
+  return body.data?.provider === 'FAKE' ? body.data.id : null;
+}
+
+/**
+ * Pays an order with the fake provider and waits for it to be `PAID`; `false` on Stripe. A paid
+ * order is finished when the test ends (conventions §16.2) — only those: each finish signs the
+ * staff account in, and the sign-in bucket holds ten.
+ */
+export async function payFake(token: string, orderId: string): Promise<boolean> {
+  const paymentId = await startPayment(token, orderId);
+  if (!paymentId) return false;
+  trackOrder(orderId);
+  await api(`/payments/${paymentId}/fake-confirm`, {
+    method: 'POST',
+    token,
+    body: JSON.stringify({ outcome: 'SUCCEEDED' }),
+  });
+  await expect.poll(async () => (await statusOf(orderId, token)).status).toBe('PAID');
+  return true;
+}
+
+/** Whether payments run on the fake provider — a throwaway customer starts one payment and cancels. */
+export async function fakeProvider(): Promise<boolean> {
+  resetRateLimits(); // runs before the test's own fresh buckets — after a failed row, they may be full
+  const token = await userToken((await createAccount()).email);
+  const order = await placeOrder(token, { lines: [{ product: 'Iced black coffee', size: 'S' }] });
+  const fake = (await startPayment(token, order.id)) !== null;
+  await api(`/orders/${order.id}/cancel`, { method: 'POST', token });
+  return fake;
+}
+
+export const balanceOf = async (token: string) =>
+  (await api<{ data: { balance: number } }>('/loyalty/me', { token })).body.data.balance;
+
+/**
+ * Earns exactly `points` the honest way (ADR 0035: one per ₫10,000 paid): one fake-paid order of
+ * uncounted seeded drinks whose total lands in `[points × ₫10,000, + ₫9,999]`. `false` on Stripe.
+ */
+export async function earnPoints(token: string, points: number): Promise<boolean> {
+  const counted = new Set(
+    (await staffProducts()).filter((p) => p.stockQty !== null).map((p) => p.id),
+  );
+  const { products } = await publicMenu();
+  const candidates: { spec: LineSpec; unit: number }[] = [];
+  for (const p of products.filter((x) => !x.isSoldOut && !counted.has(x.id))) {
+    const detail = await productDetail(p.id);
+    for (const s of detail.sizes)
+      candidates.push({
+        spec: { product: p.name.en, size: s.size },
+        unit: detail.basePriceVnd + s.priceDeltaVnd,
+      });
+  }
+  // Bounded subset sum: at most 20 distinct lines, 10 of each.
+  const low = points * 10_000;
+  const reach = new Map<number, LineSpec[]>([[0, []]]);
+  let found: LineSpec[] | undefined;
+  for (const { spec, unit } of candidates) {
+    for (const [sum, picks] of [...reach]) {
+      if (picks.length >= 20) continue;
+      for (let qty = 1; qty <= 10 && sum + qty * unit < low + 10_000; qty++)
+        if (!reach.has(sum + qty * unit))
+          reach.set(sum + qty * unit, [...picks, { ...spec, quantity: qty }]);
+    }
+    found = [...reach].find(([sum]) => sum >= low)?.[1];
+    if (found) break;
+  }
+  if (!found) throw new Error(`no seeded cart earns exactly ${points} points`);
+  const order = await placeOrder(token, { lines: found });
+  if (!(await payFake(token, order.id))) return false;
+  await expect.poll(() => balanceOf(token)).toBe(points);
+  return true;
+}
+
+/**
+ * Holds every Server Action the page posts to `path` (they carry a `Next-Action` header) — a
+ * pending state stays on screen. Release with `page.unrouteAll({ behavior: 'ignoreErrors' })`.
+ */
+export async function holdServerActions(page: Page, path: string) {
+  await page.route(
+    (url) => url.pathname === path,
+    async (route) => {
+      const request = route.request();
+      if (request.method() === 'POST' && request.headers()['next-action']) return; // never answered
+      await route.fallback();
+    },
+  );
+}
+
+/**
+ * The expiry job, for real: the order's deadline moved into the past in the ordering database,
+ * then `job:run orders-expire` once in the running ordering container (architecture §2.6).
+ */
+export function expireNow(orderId: string) {
+  const docker = DOCKER;
+  if (!docker) throw new Error('docker not found — the expiry rows run the job in its container');
+  if (!/^[0-9a-f-]{36}$/.test(orderId)) throw new Error(`not an order id: ${orderId}`);
+  const compose = (...args: string[]) =>
+    execFileSync(docker, ['compose', 'exec', '-T', ...args], {
+      cwd: new URL('../../../..', import.meta.url).pathname,
+      stdio: 'ignore',
+    });
+  compose(
+    'postgres',
+    'psql',
+    '-U',
+    'brewlite',
+    '-d',
+    'brewlite_ordering',
+    '-c',
+    `update orders set expires_at = now() - interval '1 second' where id = '${orderId}'`,
+  );
+  compose('ordering', 'node', 'dist/scripts/job-run.js', 'orders-expire');
 }

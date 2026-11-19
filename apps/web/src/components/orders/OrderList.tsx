@@ -1,5 +1,6 @@
 'use client';
 
+import { Receipt } from 'lucide-react';
 import Link from 'next/link';
 import { useState, useTransition } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -23,8 +24,11 @@ export function OrderList({
 
   if (orders.length === 0) {
     return (
-      <div className="mx-auto flex max-w-md flex-col items-center gap-4 py-12 text-center">
-        <p className="text-lg">{t('empty.title')}</p>
+      <div className="mx-auto flex max-w-md flex-col items-center gap-4 py-8 text-center">
+        <span className="bg-secondary grid size-22 place-items-center rounded-full">
+          <Receipt aria-hidden size={40} strokeWidth={2} nonScalingStroke />
+        </span>
+        <p className="text-[17px] leading-[26px] font-semibold">{t('empty.title')}</p>
         <Link href="/" className="btn btn-primary">
           {t('empty.action')}
         </Link>
@@ -46,20 +50,15 @@ export function OrderList({
     });
 
   return (
-    <div className="flex flex-col gap-3">
-      <ul className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
+      <ul className="flex flex-col gap-4">
         {orders.map((order) => (
-          <OrderRow
-            key={order.id}
-            order={order}
-            locale={locale}
-            label={t('row.label', { no: order.orderNo })}
-          />
+          <OrderRow key={order.id} order={order} locale={locale} />
         ))}
       </ul>
       {failed && <Alert type="error">{t('loadMoreFailed')}</Alert>}
       {cursor && (
-        <button type="button" className="btn btn-outline" disabled={pending} onClick={more}>
+        <button type="button" className="btn btn-secondary" disabled={pending} onClick={more}>
           {t('loadMore')}
         </button>
       )}

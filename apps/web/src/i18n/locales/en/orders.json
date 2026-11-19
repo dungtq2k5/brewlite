@@ -19,9 +19,6 @@
     "body": "We couldn’t load your orders. Check your connection and try again.",
     "retry": "Try again"
   },
-  "row": {
-    "label": "Order #{{no}}"
-  },
   "order": {
     "ticket": "Order {{no}}",
     "live": "Live",
@@ -102,16 +99,19 @@
       "retry": "Try again"
     },
     "deadline": {
-      "payBy_one": "Pay by {{time}} · {{count}} min left",
-      "payBy_other": "Pay by {{time}} · {{count}} min left",
+      "time": "Pay by {{time}}",
+      "left_one": "{{count}} min left",
+      "left_other": "{{count}} min left",
       "warning_one": "{{count}} min left — the order is held until then",
       "warning_other": "{{count}} min left — the order is held until then",
       "passed": "Time’s up",
+      "released": "This order was cancelled and its items released.",
       "announce": "{{count}} minutes left to pay this order."
     },
     "pay": {
       "title": "Pay {{amount}}",
       "secure": "Secure · Stripe",
+      "test": "Test payment",
       "loading": "Getting your payment ready…",
       "fakeNote": "Test mode — no real payment. For demos and tests only.",
       "simulateSuccess": "Simulate success",

@@ -33,6 +33,9 @@ export type State = DrawnState | SkippedState;
 const at390 = (node: string, frame = 844) => ({ 390: { node, frame } });
 const SERVER_FETCH = 'server-side fetch — the browser cannot hold it (handoff: not reachable)';
 const GATEWAY_DOWN = 'needs the gateway down — not in the shared stack (handoff)';
+const STRIPE_ONLY = 'Stripe only — the suite runs the fake provider (handoff: manual check)';
+const STAFF_REFUND_AT_ONCE =
+  'the fake provider refunds at once (REFUNDED ≈ 0.3 s after the staff cancel) — PENDING cannot be held';
 
 export const STATES: Record<string, State> = {
   // Customer — menu (D02, D06, D07)
@@ -116,6 +119,121 @@ export const STATES: Record<string, State> = {
   'customer-cart-signed-in-vi': { route: '/cart', widths: at390('54:3863') },
   'customer-cart-full': { route: '/cart', widths: at390('54:4042') },
   'customer-cart-undo': { route: '/cart', widths: at390('54:4982') },
+
+  // Customer — checkout and points (D03, D06)
+  'customer-checkout-loading': { route: '/checkout', widths: at390('62:21', 846) },
+  'customer-checkout-quote': {
+    route: '/checkout',
+    widths: { ...at390('62:90', 1297), 1280: { node: '66:3858', frame: 980 } },
+  },
+  'customer-checkout-quote-vi': { route: '/checkout', widths: at390('62:1864', 1253) },
+  'customer-checkout-promo-applied': { route: '/checkout', widths: at390('62:319', 1329) },
+  'customer-checkout-promo-refused': { route: '/checkout', widths: at390('62:527', 1323) },
+  'customer-checkout-line-unavailable': { route: '/checkout', widths: at390('62:736', 1425) },
+  'customer-checkout-several-unavailable': { route: '/checkout', widths: at390('62:946', 1405) },
+  'customer-checkout-out-of-stock': { route: '/checkout', widths: at390('62:1131', 1136) },
+  'customer-checkout-total-too-low': {
+    route: '/checkout',
+    skip: 'not reachable with the seed — no seeded product costs under ₫15,000 (handoff)',
+    widths: at390('62:1297', 1111),
+  },
+  'customer-checkout-placing': { route: '/checkout', widths: at390('62:1425', 1329) },
+  'customer-checkout-place-refused': { route: '/checkout', widths: at390('62:1633', 1250) },
+  'customer-checkout-quote-failed': { route: '/checkout', widths: at390('62:1808') },
+  'customer-checkout-points-none': { route: '/checkout', widths: at390('114:21', 1113) },
+  'customer-checkout-points-offer': { route: '/checkout', widths: at390('114:263', 1207) },
+  'customer-checkout-points-all': {
+    route: '/checkout',
+    widths: { ...at390('114:473', 1286), 1280: { node: '115:1653', frame: 980 } },
+  },
+  'customer-checkout-points-all-vi': { route: '/checkout', widths: at390('114:1914', 1224) },
+  'customer-checkout-points-fewer': { route: '/checkout', widths: at390('114:689', 1296) },
+  'customer-checkout-points-capped-percent': {
+    route: '/checkout',
+    widths: at390('114:919', 1139),
+  },
+  'customer-checkout-points-capped-floor': {
+    route: '/checkout',
+    widths: at390('114:1105', 1004),
+  },
+  'customer-checkout-points-capped-balance': {
+    route: '/checkout',
+    widths: at390('114:1258', 1314),
+  },
+  'customer-checkout-points-with-promo': { route: '/checkout', widths: at390('114:1480', 1318) },
+  'customer-checkout-points-balance-dropped': {
+    route: '/checkout',
+    widths: at390('114:1692', 1344),
+  },
+
+  // Customer — paying, tracking, history (D03, D06)
+  'customer-pay-stripe': {
+    route: '/orders/[id]',
+    skip: STRIPE_ONLY,
+    widths: at390('63:1523', 1265),
+  },
+  'customer-pay-stripe-vi': {
+    route: '/orders/[id]',
+    skip: STRIPE_ONLY,
+    widths: at390('63:2639', 1247),
+  },
+  'customer-pay-loading': { route: '/orders/[id]', widths: at390('63:1664', 1271) },
+  'customer-pay-fake': { route: '/orders/[id]', widths: at390('63:1787', 1185) },
+  'customer-pay-near-deadline': { route: '/orders/[id]', widths: at390('63:1921', 1265) },
+  'customer-pay-confirming': {
+    route: '/orders/[id]',
+    skip: 'Stripe only — the return before the webhook (handoff)',
+    widths: at390('63:2050', 1001),
+  },
+  'customer-pay-failed': { route: '/orders/[id]', widths: at390('63:2151', 1129) },
+  'customer-pay-provider-unavailable': {
+    route: '/orders/[id]',
+    skip: 'Stripe unreachable — not in the shared stack (handoff)',
+    widths: at390('63:2282', 1129),
+  },
+  'customer-pay-session-closed': {
+    route: '/orders/[id]',
+    skip: 'Stripe only — an expired Stripe session (handoff)',
+    widths: at390('63:2413', 1151),
+  },
+  'customer-pay-deadline-passed': { route: '/orders/[id]', widths: at390('63:2536', 896) },
+  'customer-order-paid': { route: '/orders/[id]', widths: at390('64:2322', 1127) },
+  'customer-order-preparing': {
+    route: '/orders/[id]',
+    widths: { ...at390('64:2453', 1143), 1280: { node: '66:4044', frame: 900 } },
+  },
+  'customer-order-preparing-vi': { route: '/orders/[id]', widths: at390('64:3880', 1125) },
+  'customer-order-ready': { route: '/orders/[id]', widths: at390('64:2580', 1227) },
+  'customer-order-ready-vi': { route: '/orders/[id]', widths: at390('64:4012', 1243) },
+  'customer-order-completed': { route: '/orders/[id]', widths: at390('64:2707', 1357) },
+  'customer-order-reconnecting': { route: '/orders/[id]', widths: at390('64:2859', 1143) },
+  'customer-order-cancel-confirm': { route: '/orders/[id]', widths: at390('64:2995', 981) },
+  'customer-order-cancelled': { route: '/orders/[id]', widths: at390('64:3115', 1069) },
+  'customer-order-cancelled-points': { route: '/orders/[id]', widths: at390('115:1868', 1167) },
+  'customer-order-expired': { route: '/orders/[id]', widths: at390('64:3238', 1069) },
+  'customer-order-cancelled-by-staff': {
+    route: '/orders/[id]',
+    skip: STAFF_REFUND_AT_ONCE,
+    widths: at390('64:3361', 1245),
+  },
+  'customer-order-cancelled-by-staff-points': {
+    route: '/orders/[id]',
+    skip: STAFF_REFUND_AT_ONCE,
+    widths: at390('115:2025', 1277),
+  },
+  'customer-order-refunded': { route: '/orders/[id]', widths: at390('64:3497', 1201) },
+  'customer-order-refund-failed': {
+    route: '/orders/[id]',
+    skip: 'a failed refund cannot be forced — the fake provider always refunds (handoff)',
+    widths: at390('64:3634', 1245),
+  },
+  'customer-order-not-found': { route: '/orders/[id]', widths: at390('64:3770') },
+  'customer-order-failed': { route: '/orders/[id]', skip: GATEWAY_DOWN, widths: at390('64:3823') },
+  'customer-history-loading': { route: '/orders', skip: SERVER_FETCH, widths: at390('65:3324') },
+  'customer-history-few': { route: '/orders', widths: { ...at390('65:3391', 770), 1280: null } },
+  'customer-history-many': { route: '/orders', widths: at390('65:3509', 1104) },
+  'customer-history-none': { route: '/orders', widths: { ...at390('65:3693'), 1280: null } },
+  'customer-history-failed': { route: '/orders', skip: GATEWAY_DOWN, widths: at390('65:3751') },
 };
 
 export const isSkipped = (state: State): state is SkippedState => 'skip' in state;
