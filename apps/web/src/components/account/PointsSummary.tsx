@@ -8,23 +8,41 @@ import { LedgerRow } from './LedgerRow';
 export async function PointsSummary({ loyalty }: Readonly<{ loyalty: LoyaltyResponseDto }>) {
   const [{ t }, locale] = await Promise.all([getT('account'), getLocale()]);
   return (
-    <section aria-labelledby="points-title" className="flex flex-col gap-3">
-      <h2 id="points-title" className="text-xl font-semibold">
-        {t('points.heading', { count: loyalty.balance })}
+    <section aria-labelledby="points-title" className="flex flex-col gap-2.5 pt-2">
+      <h2 id="points-title" className="text-lg font-semibold">
+        {t('points.title')}
       </h2>
-      <p className="text-base-content/70 text-sm">
-        {t('points.lifetime')}: {loyalty.lifetimeEarned} ·{' '}
-        {t('points.rule', { step: formatVnd(LOYALTY_EARN_STEP_VND, locale) })}{' '}
-        {t('points.value', { value: formatVnd(LOYALTY_POINT_VALUE_VND, locale) })}
-      </p>
+      {/* Frame Points Summary: the balance big on the secondary tint, the lifetime and the rule under. */}
+      <div className="bg-secondary text-secondary-content flex flex-col gap-1.5 rounded-2xl p-5">
+        <p className="flex items-baseline gap-2">
+          <span className="text-[40px] leading-[48px] font-extrabold tabular-nums">
+            {loyalty.balance}
+          </span>
+          <span className="text-lg font-semibold">
+            {t('points.unit', { count: loyalty.balance })}
+          </span>
+        </p>
+        <p className="text-secondary-content/80 text-sm font-medium">
+          {t('points.lifetime')} · {loyalty.lifetimeEarned}
+        </p>
+        <p className="text-secondary-content/80 text-sm">
+          {t('points.rule', { step: formatVnd(LOYALTY_EARN_STEP_VND, locale) })}{' '}
+          {t('points.value', { value: formatVnd(LOYALTY_POINT_VALUE_VND, locale) })}
+        </p>
+      </div>
       {loyalty.recent.length === 0 ? (
-        <p>{t('points.none')}</p>
+        <p className="text-base-content/80 text-sm">{t('points.none')}</p>
       ) : (
-        <ul className="border-base-300 rounded-box border px-4">
-          {loyalty.recent.map((entry) => (
-            <LedgerRow key={`${entry.orderId}-${entry.kind}-${entry.at}`} entry={entry} />
-          ))}
-        </ul>
+        <>
+          <h3 id="points-recent" className="text-base-content/72 text-sm font-semibold">
+            {t('points.recent')}
+          </h3>
+          <ul aria-labelledby="points-recent" className="flex flex-col gap-2.5">
+            {loyalty.recent.map((entry) => (
+              <LedgerRow key={`${entry.orderId}-${entry.kind}-${entry.at}`} entry={entry} />
+            ))}
+          </ul>
+        </>
       )}
     </section>
   );

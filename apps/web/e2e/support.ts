@@ -207,18 +207,12 @@ export async function api<T = unknown>(path: string, init: RequestInit & { token
   return { status: response.status, body: (text ? JSON.parse(text) : undefined) as T };
 }
 
-export async function adminToken(): Promise<string> {
-  const { body } = await api<{ data: { accessToken: string } }>('/auth/login', {
-    method: 'POST',
-    body: JSON.stringify({ email: 'admin@brewlite.test', password: seedPassword() }),
-  });
-  return body.data.accessToken;
-}
+export const adminToken = () => tokenFor('admin@brewlite.test');
 
-export async function createAccount(email = newEmail()) {
+export async function createAccount(email = newEmail(), fullName = 'Lan Anh') {
   const { body } = await api<{ data: { user: { id: string } } }>('/auth/register', {
     method: 'POST',
-    body: JSON.stringify({ email, password: PASSWORD, fullName: 'Lan Anh' }),
+    body: JSON.stringify({ email, password: PASSWORD, fullName }),
   });
   return { email, id: body.data.user.id };
 }
@@ -243,11 +237,21 @@ export function storedCart(lines: { productId: string; quantity: number; name?: 
   });
 }
 
+// A seeded account's token, reused for ten minutes (it lives fifteen): the sign-in limit is ten
+// per address per 15 minutes, and a whole run's helpers sign the counter and the admin in far
+// more often than that. Per worker process.
+const tokens = new Map<string, { token: string; at: number }>();
+const TOKEN_REUSE_MS = 10 * 60_000;
+
 async function tokenFor(email: string): Promise<string> {
-  const { body } = await api<{ data: { accessToken: string } }>('/auth/login', {
+  const kept = tokens.get(email);
+  if (kept && Date.now() - kept.at < TOKEN_REUSE_MS) return kept.token;
+  const { status, body } = await api<{ data?: { accessToken: string } }>('/auth/login', {
     method: 'POST',
     body: JSON.stringify({ email, password: seedPassword() }),
   });
+  if (!body?.data) throw new Error(`sign-in as ${email}: ${status} ${JSON.stringify(body)}`);
+  tokens.set(email, { token: body.data.accessToken, at: Date.now() });
   return body.data.accessToken;
 }
 

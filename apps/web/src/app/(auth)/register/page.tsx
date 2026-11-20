@@ -22,14 +22,18 @@ export default async function RegisterPage({
   const { t } = await getT('auth');
 
   return (
-    <div className="mx-auto flex max-w-md flex-col gap-4">
-      <Link href="/" className="inline-flex min-h-11 items-center gap-1 text-sm">
-        <ChevronLeft aria-hidden size={18} />
+    // The frame's 24-px sides and 12-px top: the main's 16 and 4, plus 8.
+    <div className="mx-auto flex max-w-md flex-col gap-5 px-2 pt-2">
+      <Link
+        href="/"
+        className="inline-flex min-h-11 items-center gap-1 self-start text-[15px] leading-[23px] font-medium"
+      >
+        <ChevronLeft aria-hidden size={20} />
         {t('back')}
       </Link>
-      <div>
-        <h1 className="text-3xl font-bold">{t('register.title')}</h1>
-        <p className="mt-1">{t('register.subtitle')}</p>
+      <div className="flex flex-col gap-1.5">
+        <h1 className="text-3xl leading-[38px] font-bold">{t('register.title')}</h1>
+        <p className="text-base-content/75">{t('register.subtitle')}</p>
       </div>
       <AuthForm mode="register" next={next} />
     </div>

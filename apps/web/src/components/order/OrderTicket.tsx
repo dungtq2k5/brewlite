@@ -36,9 +36,7 @@ const SIZE = {
  */
 export function OrderTicket({
   orderNo,
-  size,
-  tone = 'plain',
-  align = 'center',
+  ...shape
 }: Readonly<{
   orderNo: string;
   size: keyof typeof SIZE;
@@ -47,12 +45,31 @@ export function OrderTicket({
   align?: 'center' | 'start';
 }>) {
   const { t } = useTranslation('orders');
+  return <TicketShape {...shape} no={orderNo} label={t('order.ticket', { no: orderNo })} />;
+}
+
+/**
+ * The drawing alone, with no translations — the offline page shows it with no number yet. With a
+ * `label` it is the ticket image (and its number a mask hook); without one, decoration.
+ */
+export function TicketShape({
+  no,
+  size,
+  tone = 'plain',
+  align = 'center',
+  label,
+}: Readonly<{
+  no: string;
+  size: keyof typeof SIZE;
+  tone?: 'plain' | 'ready';
+  align?: 'center' | 'start';
+  label?: string;
+}>) {
   const s = SIZE[size];
   const notch = `absolute top-1/2 -translate-y-1/2 rounded-full ${s.notch} ${tone === 'ready' ? 'bg-success' : 'bg-base-100'}`;
   return (
     <div
-      role="img"
-      aria-label={t('order.ticket', { no: orderNo })}
+      {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })}
       className={`bg-secondary text-secondary-content relative flex shrink-0 items-center ${align === 'center' ? 'mx-auto' : ''} ${s.box}`}
     >
       {s.ends.map((end) => (
@@ -64,10 +81,10 @@ export function OrderTicket({
       <span aria-hidden className={`border-secondary-content/35 border-dashed ${s.cut}`} />
       <span
         aria-hidden
-        data-variable
+        data-variable={label ? true : undefined}
         className={`flex-1 text-center font-extrabold tabular-nums ${s.no}`}
       >
-        {orderNo}
+        {no}
       </span>
     </div>
   );

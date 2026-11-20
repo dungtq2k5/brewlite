@@ -20,16 +20,22 @@ export default async function LoginPage({
   // Someone already signed in has no use for this page.
   if (await getMe()) redirect(next);
   const { t } = await getT('auth');
+  // Sent from checkout, the way back is the cart (frame 13:191).
+  const fromCheckout = next.startsWith('/checkout');
 
   return (
-    <div className="mx-auto flex max-w-md flex-col gap-4">
-      <Link href="/" className="inline-flex min-h-11 items-center gap-1 text-sm">
-        <ChevronLeft aria-hidden size={18} />
-        {t('back')}
+    // The frame's 24-px sides and 12-px top: the main's 16 and 4, plus 8.
+    <div className="mx-auto flex max-w-md flex-col gap-5 px-2 pt-2">
+      <Link
+        href={fromCheckout ? '/cart' : '/'}
+        className="inline-flex min-h-11 items-center gap-1 self-start text-[15px] leading-[23px] font-medium"
+      >
+        <ChevronLeft aria-hidden size={20} />
+        {t(fromCheckout ? 'backToCart' : 'back')}
       </Link>
-      <div>
-        <h1 className="text-3xl font-bold">{t('login.title')}</h1>
-        <p className="mt-1">{t('login.subtitle')}</p>
+      <div className="flex flex-col gap-1.5">
+        <h1 className="text-3xl leading-[38px] font-bold">{t('login.title')}</h1>
+        <p className="text-base-content/75">{t('login.subtitle')}</p>
       </div>
       <AuthForm mode="login" next={next} />
     </div>

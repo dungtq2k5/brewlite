@@ -1,14 +1,20 @@
 'use client';
 
-import { LogOut } from 'lucide-react';
-import { useState, useTransition } from 'react';
+import { useState, useTransition, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { signOut } from '@/actions/auth';
 import { clearCart, itemsInStorage } from '@/lib/cart/storage';
 import { ConfirmSheet } from './ConfirmSheet';
 
-/** Confirms only when the cart has something in it (D01 §12.1); then clears the cart and signs out. */
-export function SignOutButton({ onCancel }: Readonly<{ onCancel?: () => void }>) {
+/**
+ * Confirms only when the cart has something in it (D01 §12.1); then clears the cart and signs out.
+ * The look is the caller's: a row of the account menu (with its icon), or the account page's button.
+ */
+export function SignOutButton({
+  className,
+  icon,
+  onCancel,
+}: Readonly<{ className: string; icon?: ReactNode; onCancel?: () => void }>) {
   const { t } = useTranslation('common');
   const [confirming, setConfirming] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -28,13 +34,8 @@ export function SignOutButton({ onCancel }: Readonly<{ onCancel?: () => void }>)
 
   return (
     <>
-      <button
-        type="button"
-        onClick={onClick}
-        disabled={pending}
-        className="text-error flex min-h-11 w-full items-center gap-3 px-4 text-left font-medium"
-      >
-        <LogOut aria-hidden size={20} />
+      <button type="button" onClick={onClick} disabled={pending} className={className}>
+        {icon}
         {t('account.signOut')}
       </button>
       {confirming && (

@@ -56,7 +56,13 @@ export async function look(page: Page, id: string, options: LookOptions = {}): P
       await settled(page);
       await expect(page).toHaveScreenshot(`${id}@${width}.png`, {
         fullPage: tall && !!options.keepScroll,
-        mask: [page.locator('[data-variable]'), page.locator('time'), ...(options.mask ?? [])],
+        // Visible ones only: a hidden element shows no content, and its box would draw a mask
+        // where nothing is (a sheet kept `invisible` behind a confirm).
+        mask: [
+          page.locator('[data-variable]:visible'),
+          page.locator('time:visible'),
+          ...(options.mask ?? []),
+        ],
       });
     }
   } finally {

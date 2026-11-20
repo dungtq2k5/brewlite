@@ -237,7 +237,7 @@ test('customer-order-cancelled', async ({ page }) => {
 
 test('customer-order-cancelled-points', async ({ page }) => {
   const { token } = await customer(page);
-  expect(await earnPoints(token, 60)).toBe(true);
+  expect(await earnPoints(token, 60)).toBeTruthy();
   const order = await frameOrder(token, 60);
   expect((await api(`/orders/${order.id}/cancel`, { method: 'POST', token })).status).toBe(200);
   await page.goto(`/orders/${order.id}`);

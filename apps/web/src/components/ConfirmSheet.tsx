@@ -42,10 +42,12 @@ export function ConfirmSheet({
       role="alertdialog"
       aria-labelledby={titleId}
       onClose={onClose}
+      // On a phone it sits at the foot of the screen (both `auto` margins centred it). `visible`: an
+      // opener may hide itself while the sheet is up (the account sheet does).
       onClick={(event) => {
         if (event.target === dialog.current) onClose(); // the backdrop, not the content
       }}
-      className="bg-base-100 m-auto w-full p-0 backdrop:bg-black/40 max-sm:mt-auto max-sm:max-w-none max-sm:rounded-t-3xl sm:rounded-box sm:max-w-sm"
+      className="bg-base-100 visible m-auto w-full p-0 backdrop:bg-black/40 max-sm:mt-auto max-sm:mb-0 max-sm:max-w-none max-sm:rounded-t-3xl sm:rounded-box sm:max-w-sm"
     >
       {/* Frame Modal: a grabber on phones, then title, body and actions 16 px apart. */}
       <div className="flex flex-col gap-4 px-6 pt-3 pb-[max(2.125rem,env(safe-area-inset-bottom))] sm:pt-6 sm:pb-6">

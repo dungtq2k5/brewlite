@@ -13,7 +13,8 @@
     "failed": "Không lưu được tên. Thử lại nhé."
   },
   "points": {
-    "heading_other": "{{count}} điểm",
+    "title": "Điểm",
+    "unit_other": "điểm",
     "lifetime": "Tổng đã nhận",
     "rule": "1 điểm cho mỗi {{step}} đã thanh toán.",
     "recent": "Gần đây",

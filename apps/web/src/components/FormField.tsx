@@ -1,7 +1,7 @@
 'use client';
 
-import { Eye, EyeOff } from 'lucide-react';
-import { useId, useState } from 'react';
+import { CircleAlert, Eye, EyeOff } from 'lucide-react';
+import { useId, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 interface Props {
@@ -11,14 +11,27 @@ interface Props {
   placeholder?: string;
   help?: string;
   error?: string;
+  /** A way out under the error (a link); the message is then announced as an alert. */
+  action?: ReactNode;
   defaultValue?: string;
   autoComplete?: string;
   required?: boolean;
   onChange?: (event: React.ChangeEvent<HTMLInputElement>) => void;
 }
 
-/** Label above, help or error below (announced politely); a password gets a 44 px show/hide. */
-export function FormField({ name, label, type = 'text', help, error, ...rest }: Readonly<Props>) {
+/**
+ * The frames' Form Field: label, 6 px, the input, 6 px, help or error below (announced politely);
+ * an error rings the input 2 px and leads with an icon. A password gets a 44 px show/hide.
+ */
+export function FormField({
+  name,
+  label,
+  type = 'text',
+  help,
+  error,
+  action,
+  ...rest
+}: Readonly<Props>) {
   const { t } = useTranslation('common');
   const id = useId();
   const messageId = `${id}-message`;
@@ -27,7 +40,7 @@ export function FormField({ name, label, type = 'text', help, error, ...rest }: 
   const isPassword = type === 'password';
 
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-1.5">
       <label htmlFor={id} className="text-sm font-semibold">
         {label}
       </label>
@@ -38,7 +51,7 @@ export function FormField({ name, label, type = 'text', help, error, ...rest }: 
           type={isPassword && shown ? 'text' : type}
           aria-invalid={error ? true : undefined}
           aria-describedby={message ? messageId : undefined}
-          className={`input w-full ${isPassword ? 'pr-12' : ''} ${error ? 'input-error' : ''}`}
+          className={`input border-base-content/50 w-full text-base ${isPassword ? 'pr-12' : ''} ${error ? 'input-error border-2' : ''}`}
           {...rest}
         />
         {isPassword && (
@@ -53,12 +66,22 @@ export function FormField({ name, label, type = 'text', help, error, ...rest }: 
           </button>
         )}
       </div>
+      {/* Empty, it takes back the gap above it, so a bare field is label + input (70 px). */}
       <p
         id={messageId}
-        aria-live="polite"
-        className={`min-h-0 text-sm ${error ? 'text-error' : ''}`}
+        role={action ? 'alert' : undefined}
+        aria-live={action ? undefined : 'polite'}
+        className={`text-sm empty:-mt-1.5 ${error ? 'text-error font-medium' : 'text-base-content/72'}`}
       >
-        {message}
+        {error ? (
+          <span className="flex items-start gap-1.5">
+            <CircleAlert aria-hidden size={16} className="mt-0.5 shrink-0" />
+            {error}
+          </span>
+        ) : (
+          help
+        )}
+        {action && <span className="mt-4 flex min-h-8 items-center">{action}</span>}
       </p>
     </div>
   );

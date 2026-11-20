@@ -177,8 +177,8 @@ export const FRAME_LINES: LineSpec[] = [
 export const FRAME_NOTE = 'Ít đá, ít ngọt';
 
 /** A fresh registered customer (never a seeded one — conventions §16.2), signed in on the page. */
-export async function customer(page: Page) {
-  const { email } = await createAccount();
+export async function customer(page: Page, fullName?: string) {
+  const { email } = await createAccount(undefined, fullName);
   const token = await userToken(email);
   await signIn(page, email, PASSWORD);
   await expect(page.getByRole('button', { name: 'account menu' })).toBeVisible();
@@ -264,9 +264,14 @@ export const balanceOf = async (token: string) =>
 
 /**
  * Earns exactly `points` the honest way (ADR 0035: one per ₫10,000 paid): one fake-paid order of
- * uncounted seeded drinks whose total lands in `[points × ₫10,000, + ₫9,999]`. `false` on Stripe.
+ * uncounted seeded drinks whose total lands in `[points × ₫10,000, + ₫9,999]`. Returns the paid
+ * order's id, `false` on Stripe. `before` is the balance the customer already has.
  */
-export async function earnPoints(token: string, points: number): Promise<boolean> {
+export async function earnPoints(
+  token: string,
+  points: number,
+  before = 0,
+): Promise<string | false> {
   const counted = new Set(
     (await staffProducts()).filter((p) => p.stockQty !== null).map((p) => p.id),
   );
@@ -297,8 +302,8 @@ export async function earnPoints(token: string, points: number): Promise<boolean
   if (!found) throw new Error(`no seeded cart earns exactly ${points} points`);
   const order = await placeOrder(token, { lines: found });
   if (!(await payFake(token, order.id))) return false;
-  await expect.poll(() => balanceOf(token)).toBe(points);
-  return true;
+  await expect.poll(() => balanceOf(token)).toBe(before + points);
+  return order.id;
 }
 
 /**

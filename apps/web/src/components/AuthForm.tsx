@@ -1,11 +1,12 @@
 'use client';
 
+import { LoaderCircle } from 'lucide-react';
 import Link from 'next/link';
 import { useActionState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { signIn, signUp, type AuthFormState } from '@/actions/auth';
-import { Alert } from './Alert';
 import { FormField } from './FormField';
+import { Notice } from './Notice';
 import { SocialButtons } from './SocialButtons';
 import { useErrorMessage } from './useErrorMessage';
 
@@ -23,30 +24,29 @@ export function AuthForm({ mode, next }: Readonly<{ mode: 'login' | 'register'; 
   };
   const otherPage = `${register ? '/login' : '/register'}${next === '/' ? '' : `?next=${encodeURIComponent(next)}`}`;
   const fromCheckout = !register && next.startsWith('/checkout');
+  // A taken email is the email field's error, with the way to sign in under it (frame 14:912).
+  const emailTaken = state.code === 'EMAIL_TAKEN';
+  const refusal = state.code && !emailTaken ? message(state.code, state.details) : undefined;
 
   return (
-    <div className="flex flex-col gap-4">
-      {fromCheckout && <Alert type="info">{t('login.fromCheckout')}</Alert>}
+    <div className="flex flex-col gap-5">
+      {fromCheckout && (
+        <div role="status">
+          <Notice type="info">{t('login.fromCheckout')}</Notice>
+        </div>
+      )}
+      {refusal && (
+        <div role="alert">
+          <Notice type={state.code === 'RATE_LIMITED' ? 'warning' : 'error'}>{refusal}</Notice>
+        </div>
+      )}
       <SocialButtons next={next} />
-      <div className="text-base-content/70 flex items-center gap-3 text-sm" role="separator">
+      <div className="text-base-content/72 flex items-center gap-3 text-sm" role="separator">
         <span className="bg-base-300 h-px flex-1" />
         {t('or')}
         <span className="bg-base-300 h-px flex-1" />
       </div>
-      {state.code && (
-        <Alert type="error">
-          {message(state.code, state.details)}
-          {state.code === 'EMAIL_TAKEN' && (
-            <>
-              {' '}
-              <Link href={otherPage} className="link font-semibold">
-                {t('emailTakenAction')} →
-              </Link>
-            </>
-          )}
-        </Alert>
-      )}
-      <form action={action} noValidate className="flex flex-col gap-3">
+      <form action={action} noValidate className="flex flex-col gap-4">
         <input type="hidden" name="next" value={next} />
         {register && (
           <FormField
@@ -65,7 +65,14 @@ export function AuthForm({ mode, next }: Readonly<{ mode: 'login' | 'register'; 
           placeholder={t('emailPlaceholder')}
           autoComplete="email"
           defaultValue={state.values?.email}
-          error={field('email')}
+          error={emailTaken ? message(state.code!, state.details) : field('email')}
+          action={
+            emailTaken && (
+              <Link href={otherPage} className="link text-primary font-semibold">
+                {t('emailTakenAction')} →
+              </Link>
+            )
+          }
         />
         <FormField
           name="password"
@@ -76,13 +83,20 @@ export function AuthForm({ mode, next }: Readonly<{ mode: 'login' | 'register'; 
           help={register ? t('register.passwordHelp') : undefined}
           error={field('password')}
         />
-        <button type="submit" className="btn btn-primary w-full" disabled={pending}>
-          {pending && <span className="loading loading-spinner" aria-hidden />}
+        {/* Submitting keeps the brown button, with a spinner (frames 13:854, 14:1251). */}
+        <button
+          type="submit"
+          className="btn btn-primary disabled:bg-primary disabled:text-primary-content w-full"
+          disabled={pending}
+        >
+          {pending && <LoaderCircle aria-hidden size={20} className="animate-spin" />}
           {t(`${mode}.${pending ? 'submitting' : 'submit'}`)}
         </button>
       </form>
-      <p className="text-center">
-        {t(register ? 'register.haveAccount' : 'login.newHere')}{' '}
+      <p className="flex min-h-11 flex-wrap items-center justify-center gap-x-1.5 text-[15px] leading-[23px]">
+        <span className="text-base-content/75">
+          {t(register ? 'register.haveAccount' : 'login.newHere')}
+        </span>{' '}
         <Link href={otherPage} className="link text-primary font-semibold">
           {t(register ? 'register.signIn' : 'login.createAccount')}
         </Link>

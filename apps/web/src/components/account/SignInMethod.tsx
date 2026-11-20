@@ -1,6 +1,6 @@
 'use client';
 
-import { KeyRound } from 'lucide-react';
+import { LoaderCircle, Lock } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useRef, useState, type SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -8,8 +8,9 @@ import { changePassword } from '@/actions/account';
 import { errorMessage } from '@/i18n/error-message';
 import type { Locale } from '@/i18n/settings';
 import { validateNewPassword } from '@/lib/validate-auth';
-import { Alert } from '../Alert';
 import { FormField } from '../FormField';
+import { Notice } from '../Notice';
+import { GoogleMark } from '../GoogleMark';
 
 type Done = 'changed' | 'setDone' | null;
 
@@ -30,7 +31,11 @@ export function SignInMethod({
   const [done, setDone] = useState<Done>(null);
   const [pending, setPending] = useState(false);
   const [filled, setFilled] = useState({ current: false, next: false });
-  const [errors, setErrors] = useState<{ current?: string; next?: string; form?: string }>({});
+  const [errors, setErrors] = useState<{
+    current?: string;
+    next?: string;
+    form?: { code: string; message: string };
+  }>({});
   const [formKey, setFormKey] = useState(0);
   const form = useRef<HTMLFormElement>(null);
   // Whether this account had a password when the form opened — the success line depends on it.
@@ -65,7 +70,9 @@ export function SignInMethod({
       setErrors({ current: t('signIn.incorrect') });
       return;
     }
-    setErrors({ form: errorMessage(t, locale, result.code, result.details) });
+    setErrors({
+      form: { code: result.code, message: errorMessage(t, locale, result.code, result.details) },
+    });
   };
 
   const close = () => {
@@ -76,49 +83,59 @@ export function SignInMethod({
   };
 
   return (
-    <section aria-labelledby="signin-title" className="flex flex-col gap-3">
-      <h2 id="signin-title" className="text-xl font-semibold">
+    <section aria-labelledby="signin-title" className="flex flex-col gap-3 pt-2">
+      <h2 id="signin-title" className="text-lg font-semibold">
         {t('signIn.heading')}
       </h2>
-      <ul className="flex flex-col gap-1">
+      <ul className="flex flex-col gap-2 text-[15px] leading-[22px]">
         {signsInWithGoogle && (
-          <li className="flex items-center gap-2">
-            <KeyRound aria-hidden size={18} />
+          <li className="flex items-center gap-2.5">
+            <GoogleMark />
             {t('signIn.google')}
           </li>
         )}
         {hasPassword && (
-          <li className="flex items-center gap-2">
-            <KeyRound aria-hidden size={18} />
+          <li className="flex items-center gap-2.5">
+            <Lock aria-hidden size={20} className="shrink-0" />
             {t('signIn.password')}
           </li>
         )}
       </ul>
-      {done && <Alert type="success">{t(`signIn.${done}`)}</Alert>}
+      {/* The frames' filled Alert sits between the methods and the form or button. */}
+      {done && (
+        <div role="status">
+          <Notice type="success">{t(`signIn.${done}`)}</Notice>
+        </div>
+      )}
+      {errors.form && (
+        <div role="alert">
+          <Notice type={errors.form.code === 'RATE_LIMITED' ? 'warning' : 'error'}>
+            {errors.form.message}
+          </Notice>
+        </div>
+      )}
 
       {!open ? (
-        <div className="flex flex-col items-start gap-1">
-          <button
-            type="button"
-            className="btn btn-outline min-h-11"
-            onClick={() => {
-              hadPassword.current = hasPassword;
-              setDone(null);
-              setOpen(true);
-            }}
-          >
-            {hasPassword ? t('signIn.change') : t('signIn.set')}
-          </button>
-          {!hasPassword && <p className="text-base-content/70 text-sm">{t('signIn.setHint')}</p>}
-        </div>
+        <button
+          type="button"
+          className="btn btn-secondary w-full"
+          onClick={() => {
+            hadPassword.current = hasPassword;
+            setDone(null);
+            setOpen(true);
+          }}
+        >
+          {hasPassword ? t('signIn.change') : t('signIn.set')}
+        </button>
       ) : (
         <form
           key={formKey}
           ref={form}
           noValidate
           onSubmit={(e) => void submit(e)}
-          className="border-base-300 rounded-box flex flex-col gap-3 border p-4"
+          className="bg-base-200 flex flex-col gap-3.5 rounded-2xl p-4"
         >
+          <h3 className="font-bold">{hasPassword ? t('signIn.change') : t('signIn.set')}</h3>
           {hasPassword && (
             <FormField
               name="currentPassword"
@@ -133,22 +150,31 @@ export function SignInMethod({
             name="newPassword"
             type="password"
             label={t('signIn.new')}
+            placeholder={t('auth:passwordPlaceholder')}
             autoComplete="new-password"
             help={t('signIn.newHelp')}
             error={errors.next}
             onChange={(e) => setFilled((f) => ({ ...f, next: e.target.value !== '' }))}
           />
-          {errors.form && <Alert type="error">{errors.form}</Alert>}
-          <div className="flex gap-2">
-            <button type="submit" className="btn btn-primary min-h-11" disabled={!ready || pending}>
+          {!hasPassword && (
+            <p className="text-base-content/72 text-[13px] leading-[18px]">{t('signIn.setHint')}</p>
+          )}
+          {/* Right-aligned, *Cancel* first — in the DOM too, so focus follows what is seen. */}
+          <div className="flex justify-end gap-2.5">
+            <button type="button" className="btn btn-ghost" onClick={close}>
+              {t('signIn.cancel')}
+            </button>
+            <button
+              type="submit"
+              className={`btn btn-primary ${pending ? 'disabled:bg-primary disabled:text-primary-content' : 'disabled:bg-base-300 disabled:text-base-content/50'}`}
+              disabled={!ready || pending}
+            >
+              {pending && <LoaderCircle aria-hidden size={20} className="animate-spin" />}
               {pending
                 ? t('signIn.saving')
                 : hasPassword
                   ? t('signIn.update')
                   : t('signIn.setSubmit')}
-            </button>
-            <button type="button" className="btn btn-ghost min-h-11" onClick={close}>
-              {t('signIn.cancel')}
             </button>
           </div>
         </form>

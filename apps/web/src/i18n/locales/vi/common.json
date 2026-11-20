@@ -75,6 +75,7 @@
   },
   "notFound": {
     "title": "Trang này không có trong thực đơn",
+    "body": "Đường dẫn có thể đã cũ hoặc bị gõ sai.",
     "action": "Về thực đơn"
   },
   "error": {

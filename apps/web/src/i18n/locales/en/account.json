@@ -13,8 +13,9 @@
     "failed": "Couldn’t save your name. Try again."
   },
   "points": {
-    "heading_one": "{{count}} point",
-    "heading_other": "{{count}} points",
+    "title": "Points",
+    "unit_one": "point",
+    "unit_other": "points",
     "lifetime": "Lifetime earned",
     "rule": "1 point for every {{step}} paid.",
     "recent": "Recent",
