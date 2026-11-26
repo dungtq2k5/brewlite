@@ -28,7 +28,7 @@ export async function StockTabs({
 }>) {
   const [{ t }, locale] = await Promise.all([getT('staff'), getLocale()]);
   const tabClass = (active: boolean) =>
-    `min-h-11 flex-1 rounded-field px-4 text-center font-semibold leading-[2.75rem] ${
+    `h-12 rounded-[10px] px-5 text-center text-[15px] leading-12 font-semibold whitespace-nowrap ${
       active ? 'bg-primary text-primary-content' : ''
     }`;
   const groups = categories
@@ -40,8 +40,11 @@ export async function StockTabs({
   const byName = [...toppings].sort((a, b) => compareStrings(a.name.en, b.name.en));
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-4">
-      <nav aria-label={t('stock.title')} className="bg-base-100 rounded-box flex gap-1 p-1">
+    <div className="flex flex-col gap-3">
+      <nav
+        aria-label={t('stock.title')}
+        className="bg-base-100 flex gap-1 self-start rounded-[14px] p-1"
+      >
         <Link
           href="/staff/products"
           replace
@@ -64,8 +67,12 @@ export async function StockTabs({
 
       {tab === 'products' ? (
         groups.map(({ category, products: rows }) => (
-          <section key={category.id} aria-labelledby={`cat-${category.id}`}>
-            <h2 id={`cat-${category.id}`} className="mb-2 text-lg font-bold">
+          <section
+            key={category.id}
+            aria-labelledby={`cat-${category.id}`}
+            className="flex flex-col gap-3"
+          >
+            <h2 id={`cat-${category.id}`} className="text-xl leading-7 font-bold">
               {localized(category.name, locale)}
             </h2>
             <ul className="flex flex-col gap-3">

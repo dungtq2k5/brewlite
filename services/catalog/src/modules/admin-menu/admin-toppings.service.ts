@@ -47,12 +47,7 @@ export class AdminToppingsService {
   ): Promise<AdminMenuServiceListToppingsResponse> {
     const rows = await this.prisma.topping.findMany({
       where: request.deleted === true ? { deletedAt: { not: null } } : { deletedAt: null },
-      // Deleted ones most recently deleted first: the list is capped, and the newest deletions
-      // are the ones an admin restores (sorted by name, they could fall past the cap).
-      orderBy:
-        request.deleted === true
-          ? [{ deletedAt: 'desc' }, { id: 'desc' }]
-          : [{ nameEn: 'asc' }, { id: 'asc' }],
+      orderBy: [{ nameEn: 'asc' }, { id: 'asc' }],
       take: MAX_ADMIN_TOPPINGS,
       select: ADMIN_TOPPING_SELECT,
     });

@@ -138,7 +138,9 @@ test('an order racing the edit: the row resets to the server’s count with the 
     await expect(
       r.getByText('The count changed while you were editing — it’s 7 now. Enter your count again.'),
     ).toBeVisible();
-    await expect(r.getByRole('status')).toHaveText('7');
+    // The field stays open on the server's count, focused, to correct and save again.
+    await expect(r.getByRole('textbox')).toHaveValue('7');
+    await expect(r.getByRole('textbox')).toBeFocused();
   } finally {
     await restoreProduct(croissant);
   }

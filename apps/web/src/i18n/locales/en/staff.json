@@ -39,7 +39,7 @@
     "READY": "#{{no}} marked Ready",
     "COMPLETED": "#{{no}} marked Collected",
     "action": "Undo",
-    "label": "Undo, sent in {{count}} seconds"
+    "label": ", sent in {{count}} seconds"
   },
   "moved": "Already moved by someone else",
   "moveFailed": "Couldn’t move #{{no}}. It’s back where it was.",
@@ -121,5 +121,12 @@
     },
     "empty": "Nothing to show here yet",
     "price": "Price"
+  },
+  "board": {
+    "size": {
+      "S": "S",
+      "M": "M",
+      "L": "L"
+    }
   }
 }

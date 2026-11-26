@@ -1,4 +1,4 @@
-import { LoaderCircle, TriangleAlert } from 'lucide-react';
+import { Info, LoaderCircle, TriangleAlert } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { OrderResponseDto } from '@brewlite/api-client';
 import { localized } from '@/i18n/format';
@@ -42,19 +42,28 @@ export function BoardOrderCard({
   const to = nextMove(column);
   const long = isLongWait(minutes);
   const border = isNew
-    ? 'border-accent border-2'
+    ? 'border-accent'
     : long
-      ? 'border-warning border-2'
+      ? 'border-warning'
       : column === 'READY'
-        ? 'border-success/50 border-2'
+        ? 'border-success/60'
         : 'border-base-300';
 
   return (
-    <li className={`bg-base-100 rounded-box flex flex-col gap-3 border p-3 ${border}`}>
+    <li className={`bg-base-100 rounded-box flex flex-col gap-3 border-2 p-3.5 ${border}`}>
+      {movedElsewhere && (
+        <p
+          role="status"
+          className="bg-info/10 text-info flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] leading-[18px] font-semibold"
+        >
+          <Info aria-hidden size={16} className="shrink-0" />
+          {t('moved')}
+        </p>
+      )}
       <OrderTicket orderNo={order.orderNo} size="medium" align="start" />
-      <div className="flex min-h-11 items-center gap-2">
+      <div className="flex items-center gap-1.5">
         {isNew && (
-          <span className="bg-accent text-accent-content rounded-full px-2 py-1 text-xs font-bold">
+          <span className="bg-accent text-accent-content rounded-full px-2 py-0.5 text-xs leading-4 font-bold">
             {t('new.chip')}
           </span>
         )}
@@ -64,7 +73,7 @@ export function BoardOrderCard({
             type="button"
             onClick={onCancel}
             aria-label={t('aria.cancel', { no: order.orderNo })}
-            className="text-error ml-auto min-h-11 px-2 text-sm font-semibold underline"
+            className="text-error ml-auto min-h-11 px-2.5 text-sm leading-5 font-semibold underline"
           >
             {t('cancel.button')}
           </button>
@@ -74,27 +83,28 @@ export function BoardOrderCard({
       <ul className="flex flex-col gap-2">
         {order.lines.map((line) => {
           const toppings = line.toppings.map((tp) => localized(tp.name, locale)).join(', ');
-          const details = [t(`menu:product.size.name.${line.size}`), toppings]
-            .filter(Boolean)
-            .join(' · ');
+          const details = [t(`board.size.${line.size}`), toppings].filter(Boolean).join(' · ');
           return (
             <li
               key={`${line.productId}|${line.size}|${line.toppings.map((tp) => tp.toppingId).join(',')}`}
-              className="flex gap-3"
+              className="flex gap-2"
             >
-              <span className="text-primary w-9 shrink-0 text-xl leading-tight font-extrabold tabular-nums">
+              <span className="text-primary shrink-0 text-lg leading-6 font-extrabold tabular-nums">
                 {line.qty}×
               </span>
               <div className="min-w-0">
-                <p className="text-[17px] leading-tight font-semibold">
+                <p className="text-[17px] leading-[23px] font-semibold">
                   {localized(line.productName, locale)}
                 </p>
+                {/* The other language, small (D04 decision 9: staff may be asked either). */}
                 {localized(line.productName, other) !== localized(line.productName, locale) && (
-                  <p className="text-base-content/60 text-xs">
+                  <p lang={other} className="text-base-content/72 text-[13px] leading-[18px]">
                     {localized(line.productName, other)}
                   </p>
                 )}
-                {details && <p className="text-sm">{details}</p>}
+                {details && (
+                  <p className="text-base-content/75 text-sm leading-[19px]">{details}</p>
+                )}
               </div>
             </li>
           );
@@ -102,8 +112,8 @@ export function BoardOrderCard({
       </ul>
 
       {order.note && (
-        <p className="bg-warning text-warning-content rounded-field flex gap-2 px-3 py-2 font-bold">
-          <TriangleAlert aria-hidden size={20} className="mt-0.5 shrink-0" />
+        <p className="bg-warning text-warning-content flex gap-2 rounded-[10px] px-2.5 py-2 text-base leading-[22px] font-bold">
+          <TriangleAlert aria-hidden size={18} className="mt-0.5 shrink-0" />
           <span>
             <span className="sr-only">{t('line.note')}: </span>
             {order.note}
@@ -111,14 +121,6 @@ export function BoardOrderCard({
         </p>
       )}
 
-      {movedElsewhere && (
-        <p
-          role="status"
-          className="bg-info/10 text-info rounded-field px-3 py-2 text-sm font-medium"
-        >
-          {t('moved')}
-        </p>
-      )}
       {error && (
         <p role="alert" className="text-error text-sm font-medium">
           {error}
@@ -131,7 +133,7 @@ export function BoardOrderCard({
           disabled={inFlightTo !== undefined}
           onClick={() => onForward(to)}
           aria-label={inFlightTo ? undefined : t(`aria.${column}`, { no: order.orderNo })}
-          className="btn btn-primary h-14 w-full text-lg"
+          className="btn btn-primary disabled:bg-primary disabled:text-primary-content h-14 w-full"
         >
           {inFlightTo ? (
             <>

@@ -62,13 +62,13 @@ test('customer-pay-loading', async ({ page }) => {
   const { token } = await customer(page);
   const order = await payOrder(token);
   // Starting the payment is a Server Action the order page posts on arrival: held.
-  await holdServerActions(page, `/orders/${order.id}`);
+  const release = await holdServerActions(page, `/orders/${order.id}`);
   try {
     await page.goto(`/orders/${order.id}`);
     await expect(page.getByRole('status').getByText('Loading secure payment…')).toBeVisible();
     await look(page, 'customer-pay-loading');
   } finally {
-    await page.unrouteAll({ behavior: 'ignoreErrors' });
+    await release(); // aborts what was held: it must not reach the server later
   }
 });
 

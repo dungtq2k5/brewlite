@@ -5,6 +5,7 @@ import { useEffect, useReducer, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { StaffProductResponseDto } from '@brewlite/api-client';
 import { setProductAvailability, setProductStock } from '@/actions/staff';
+import { Notice } from '../Notice';
 import { localized } from '@/i18n/format';
 import type { Locale } from '@/i18n/settings';
 import {
@@ -15,6 +16,7 @@ import {
   stockReducer,
   type StockAction,
 } from '@/lib/staff/stock';
+import { AvailableSwitch, LINK, ROW, Saving, SeesBadge } from './StockParts';
 
 const DEBOUNCE_MS = 600;
 
@@ -42,8 +44,10 @@ export function StockRow({ product }: Readonly<{ product: StaffProductResponseDt
   const draftField = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (editing) draftField.current?.focus();
-  }, [editing]);
+  }, [editing, state.conflict]);
   const [draft, setDraft] = useState('');
+  // *Save* keeps the field open, its button saying *Saving…*, until the save is back (86:6931).
+  const [draftSent, setDraftSent] = useState(false);
 
   // The logic reads this mirror (kept in step by `apply`); React state only paints it.
   const latest = useRef(state);
@@ -95,6 +99,13 @@ export function StockRow({ product }: Readonly<{ product: StaffProductResponseDt
     else timer.current = setTimeout(() => void drain(), DEBOUNCE_MS);
   };
 
+  // A save that came back closes the field — unless it was a conflict: then the field stays open
+  // with the server's count in it, to be corrected and saved again at once (86:7218).
+  if (draftSent && !state.inFlight) {
+    setDraftSent(false);
+    if (!state.conflict) setEditing(false);
+  }
+
   const shown = shownStock(state);
   const counted = shown !== null;
   const sees = customerSees(available, state.saved.stockQty);
@@ -113,144 +124,139 @@ export function StockRow({ product }: Readonly<{ product: StaffProductResponseDt
   const saveDraft = () => {
     const n = Number(draft);
     if (draft.trim() === '' || !Number.isInteger(n) || n < 0) return;
-    setEditing(false);
+    setDraftSent(true);
     want(n, { now: true });
   };
 
   return (
-    <li className="bg-base-100 rounded-box flex flex-col gap-3 p-4">
-      <div className="flex items-start gap-3">
-        <div className="min-w-0 flex-1">
-          <p className="text-lg leading-tight font-semibold">{name}</p>
-          <p className="text-base-content/60 text-xs">{localized(product.name, other)}</p>
-          <p className="mt-1 text-sm">
-            <span className="text-base-content/70">{t('stock.sees.label')}: </span>
-            <span className={`font-semibold ${sees === 'onSale' ? 'text-success' : 'text-error'}`}>
-              {t(`stock.sees.${sees}`)}
-            </span>
-          </p>
+    <li className={`${ROW} py-3`}>
+      <div className="flex min-h-14 flex-wrap items-center gap-x-4 gap-y-2">
+        <div className="min-w-40 flex-1">
+          <p className="text-[17px] leading-6 font-semibold">{name}</p>
+          <p className="text-base-content/72 text-sm leading-5">{localized(product.name, other)}</p>
         </div>
-        <label className="flex min-h-11 items-center gap-2">
-          <span className="text-sm font-medium max-sm:sr-only">{t('stock.available')}</span>
-          <input
-            type="checkbox"
-            role="switch"
-            className="toggle toggle-success"
-            aria-label={t('stock.availableFor', { name })}
-            checked={available}
-            onChange={() => void toggle()}
-          />
-        </label>
-      </div>
+        <SeesBadge sees={sees} />
 
-      <div className="flex flex-wrap items-center gap-3">
-        {editing ? (
-          <>
-            <input
-              inputMode="numeric"
-              pattern="[0-9]*"
-              aria-label={t('stock.count.value', { name })}
-              value={draft}
-              onChange={(e) => setDraft(e.target.value.replace(/\D/g, ''))}
-              className="input w-28"
-              ref={draftField}
-            />
-            <button type="button" className="btn btn-primary min-h-11" onClick={saveDraft}>
-              {t('stock.count.save')}
-            </button>
-            <button
-              type="button"
-              className="btn btn-ghost min-h-11"
-              onClick={() => setEditing(false)}
-            >
-              {t('stock.count.cancel')}
-            </button>
-          </>
-        ) : counted ? (
-          <>
-            <div className="bg-base-200 flex items-center rounded-full">
+        <div className="flex flex-wrap items-center gap-2">
+          {editing ? (
+            <>
+              <input
+                inputMode="numeric"
+                pattern="[0-9]*"
+                aria-label={t('stock.count.value', { name })}
+                value={draft}
+                onChange={(e) => setDraft(e.target.value.replace(/\D/g, ''))}
+                className={`input h-13 w-24 rounded-xl border-2 pl-3.5 text-xl leading-7 font-bold ${
+                  state.conflict ? 'border-error' : 'border-primary'
+                }`}
+                ref={draftField}
+              />
               <button
                 type="button"
-                aria-label={t('stock.count.dec', { name })}
-                disabled={shown === 0}
-                onClick={() => want(Math.max(0, shown - 1), { now: false })}
-                className="grid size-11 place-items-center rounded-full disabled:opacity-40"
+                className={`btn btn-primary h-13 ${draftSent ? 'disabled:bg-primary disabled:text-primary-content' : ''}`}
+                disabled={draftSent}
+                onClick={saveDraft}
               >
-                <Minus aria-hidden size={18} />
+                {draftSent && (
+                  <LoaderCircle
+                    aria-hidden
+                    size={20}
+                    className="animate-spin motion-reduce:animate-none"
+                  />
+                )}
+                {draftSent ? t('stock.count.saving') : t('stock.count.save')}
               </button>
-              <span role="status" className="min-w-10 text-center text-lg font-bold tabular-nums">
-                {shown}
+              <button
+                type="button"
+                className="btn btn-ghost h-11"
+                onClick={() => setEditing(false)}
+              >
+                {t('stock.count.cancel')}
+              </button>
+            </>
+          ) : counted ? (
+            <>
+              <div className="bg-base-200 border-base-300 flex items-center rounded-full border px-0.5">
+                <button
+                  type="button"
+                  aria-label={t('stock.count.dec', { name })}
+                  disabled={shown === 0}
+                  onClick={() => want(Math.max(0, shown - 1), { now: false })}
+                  className="bg-base-100 grid size-11 place-items-center rounded-full disabled:bg-transparent disabled:opacity-30"
+                >
+                  <Minus aria-hidden size={20} />
+                </button>
+                <span
+                  role="status"
+                  data-variable
+                  className="w-9 text-center text-[17px] leading-6 font-semibold tabular-nums"
+                >
+                  {shown}
+                </span>
+                <button
+                  type="button"
+                  aria-label={t('stock.count.inc', { name })}
+                  onClick={() => want(shown + 1, { now: false })}
+                  className="bg-base-100 grid size-11 place-items-center rounded-full"
+                >
+                  <Plus aria-hidden size={20} />
+                </button>
+              </div>
+              <button
+                type="button"
+                className={`${LINK} text-primary`}
+                onClick={() => {
+                  setDraft(String(shown));
+                  setEditing(true);
+                }}
+              >
+                {t('stock.count.edit')}
+              </button>
+              <button type="button" className={LINK} onClick={() => want(null, { now: true })}>
+                {t('stock.count.stop')}
+              </button>
+            </>
+          ) : (
+            <>
+              <span className="text-base-content/70 text-[15px] leading-[22px] font-medium">
+                {t('stock.count.none')}
               </span>
               <button
                 type="button"
-                aria-label={t('stock.count.inc', { name })}
-                onClick={() => want(shown + 1, { now: false })}
-                className="grid size-11 place-items-center rounded-full"
+                className={`${LINK} text-primary`}
+                onClick={() => {
+                  setDraft('');
+                  setEditing(true);
+                }}
               >
-                <Plus aria-hidden size={18} />
+                {t('stock.count.start')}
               </button>
-            </div>
-            <button
-              type="button"
-              className="btn btn-ghost min-h-11"
-              onClick={() => {
-                setDraft(String(shown));
-                setEditing(true);
-              }}
-            >
-              {t('stock.count.edit')}
-            </button>
-            <button
-              type="button"
-              className="btn btn-ghost min-h-11"
-              onClick={() => want(null, { now: true })}
-            >
-              {t('stock.count.stop')}
-            </button>
-          </>
-        ) : (
-          <>
-            <span className="text-base-content/70">{t('stock.count.none')}</span>
-            <button
-              type="button"
-              className="btn btn-outline min-h-11"
-              onClick={() => {
-                setDraft('');
-                setEditing(true);
-              }}
-            >
-              {t('stock.count.start')}
-            </button>
-          </>
-        )}
-        {state.inFlight && (
-          <span className="text-base-content/70 flex items-center gap-1 text-sm">
-            <LoaderCircle
-              aria-hidden
-              size={14}
-              className="animate-spin motion-reduce:animate-none"
-            />
-            {t('stock.count.saving')}
-          </span>
-        )}
+            </>
+          )}
+          {state.inFlight && !editing && <Saving />}
+        </div>
+
+        <AvailableSwitch name={name} checked={available} onChange={() => void toggle()} />
       </div>
 
       {state.conflict && (
-        <p role="alert" className="bg-warning/20 rounded-field px-3 py-2 text-sm font-medium">
-          {state.conflict.currentStockQty === null
-            ? t('stock.conflictNone')
-            : t('stock.conflict', { count: state.conflict.currentStockQty })}
-        </p>
+        <div role="alert">
+          <Notice type="warning">
+            {state.conflict.currentStockQty === null
+              ? t('stock.conflictNone')
+              : t('stock.conflict', { count: state.conflict.currentStockQty })}
+          </Notice>
+        </div>
       )}
       {state.failed && (
-        <p role="alert" className="text-error text-sm font-medium">
-          {t('stock.saveFailed')}
-        </p>
+        <div role="alert">
+          <Notice type="error">{t('stock.saveFailed')}</Notice>
+        </div>
       )}
       {toggleFailed && (
-        <p role="alert" className="text-error text-sm font-medium">
-          {t(`stock.toggleFailed.${toggleFailed}`)}
-        </p>
+        <div role="alert">
+          <Notice type="error">{t(`stock.toggleFailed.${toggleFailed}`)}</Notice>
+        </div>
       )}
     </li>
   );

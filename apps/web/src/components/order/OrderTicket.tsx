@@ -10,13 +10,14 @@ const SIZE = {
     cut: 'h-[72px] border-l-[1.5px]',
     no: 'pr-5 text-[56px] leading-[62px] tracking-[-0.02em]',
   },
+  // 220 × 72: the board's card and the admin order (frame Order Number, medium).
   medium: {
-    box: 'h-16 w-[220px] rounded-2xl',
-    notch: 'size-4',
-    ends: ['-left-2', '-right-2'],
-    hash: 'w-1/4 text-2xl font-medium',
+    box: 'h-[72px] w-[220px] rounded-xl',
+    notch: 'size-[18px]',
+    ends: ['-left-[9px]', '-right-[9px]'],
+    hash: 'w-1/4 text-[25px] font-light',
     cut: 'h-3/5 border-l',
-    no: 'text-4xl',
+    no: 'text-[40px] leading-[44px]',
   },
   // 136 × 40: the history row's (frame Order Row).
   small: {

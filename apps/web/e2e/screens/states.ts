@@ -31,6 +31,7 @@ export interface SkippedState {
 export type State = DrawnState | SkippedState;
 
 const at390 = (node: string, frame = 844) => ({ 390: { node, frame } });
+const at1024 = (node: string, frame = 768) => ({ 1024: { node, frame } });
 const SERVER_FETCH = 'server-side fetch — the browser cannot hold it (handoff: not reachable)';
 const GATEWAY_DOWN = 'needs the gateway down — not in the shared stack (handoff)';
 const STRIPE_ONLY = 'Stripe only — the suite runs the fake provider (handoff: manual check)';
@@ -297,6 +298,44 @@ export const STATES: Record<string, State> = {
     route: '(any)',
     skip: 'needs the gateway to answer 500 — not in the shared stack (handoff)',
     widths: at390('16:309'),
+  },
+
+  // Staff (D04) — the counter tablet, 1024 × 768; the board's rush also on a phone.
+  'staff-board-rush': {
+    route: '/staff',
+    widths: { ...at1024('84:21'), 390: { node: '85:6950', frame: 844 } },
+  },
+  'staff-board-rush-vi': { route: '/staff', widths: at1024('85:5499') },
+  'staff-board-new-order': { route: '/staff', widths: at1024('84:624') },
+  'staff-board-undo': { route: '/staff', widths: at1024('84:1102') },
+  'staff-board-moved-elsewhere': { route: '/staff', widths: at1024('84:1650') },
+  'staff-board-loading': { route: '/staff', skip: SERVER_FETCH, widths: at1024('84:2467') },
+  'staff-board-empty': { route: '/staff', widths: at1024('84:2597') },
+  'staff-board-reconnecting': { route: '/staff', widths: at1024('84:2727') },
+  'staff-board-failed': { route: '/staff', skip: GATEWAY_DOWN, widths: at1024('84:3265') },
+  'staff-cancel': { route: '/staff', widths: at1024('85:2526') },
+  'staff-cancel-typing': { route: '/staff', widths: at1024('85:3034') },
+  'staff-cancel-typing-vi': { route: '/staff', widths: at1024('85:5972') },
+  'staff-cancel-near-limit': { route: '/staff', widths: at1024('85:3541') },
+  'staff-cancel-sending': { route: '/staff', widths: at1024('85:4052') },
+  'staff-cancel-refused': { route: '/staff', widths: at1024('85:4565') },
+  'staff-cancel-done': { route: '/staff', widths: at1024('85:5063') },
+  'staff-stock': { route: '/staff/products', widths: { ...at1024('86:6328'), 390: null } },
+  'staff-stock-vi': { route: '/staff/products', widths: at1024('86:8118') },
+  'staff-stock-editing': { route: '/staff/products', widths: at1024('86:6648') },
+  'staff-stock-saving': { route: '/staff/products', widths: at1024('86:6931') },
+  'staff-stock-conflict': { route: '/staff/products', widths: at1024('86:7218') },
+  'staff-stock-toggle-failed': { route: '/staff/products', widths: at1024('86:7512') },
+  'staff-stock-toppings': { route: '/staff/products', widths: at1024('86:7813') },
+  'staff-stock-loading': {
+    route: '/staff/products',
+    skip: SERVER_FETCH,
+    widths: at1024('86:6222'),
+  },
+  'staff-stock-failed': {
+    route: '/staff/products',
+    skip: GATEWAY_DOWN,
+    widths: at1024('86:8020'),
   },
 };
 

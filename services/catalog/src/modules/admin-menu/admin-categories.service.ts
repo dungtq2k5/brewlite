@@ -48,12 +48,7 @@ export class AdminCategoriesService {
   ): Promise<AdminMenuServiceListCategoriesResponse> {
     const rows = await this.prisma.category.findMany({
       where: request.deleted === true ? { deletedAt: { not: null } } : { deletedAt: null },
-      // Deleted ones most recently deleted first: the list is capped, and the newest deletions
-      // are the ones an admin restores (sorted by name, they could fall past the cap).
-      orderBy:
-        request.deleted === true
-          ? [{ deletedAt: 'desc' }, { id: 'desc' }]
-          : [{ sortOrder: 'asc' }, { id: 'asc' }],
+      orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
       take: MAX_MENU_CATEGORIES,
       select: ADMIN_CATEGORY_SELECT,
     });

@@ -87,5 +87,8 @@
     "home": "Back to menu",
     "reference": "Request ID: {{id}}"
   },
-  "loading": "Loading"
+  "loading": "Loading",
+  "toast": {
+    "dismiss": "Dismiss"
+  }
 }

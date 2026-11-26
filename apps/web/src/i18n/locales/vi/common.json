@@ -40,7 +40,7 @@
     "placeholder": "Thực đơn sắp có rồi."
   },
   "staff": {
-    "title": "Bảng đơn hàng",
+    "title": "Bảng đơn",
     "placeholder": "Bảng nhân viên sẽ có ở bản cập nhật sau.",
     "nav": {
       "label": "Điều hướng nhân viên",
@@ -85,5 +85,8 @@
     "home": "Về thực đơn",
     "reference": "Mã yêu cầu: {{id}}"
   },
-  "loading": "Đang tải"
+  "loading": "Đang tải",
+  "toast": {
+    "dismiss": "Đóng"
+  }
 }

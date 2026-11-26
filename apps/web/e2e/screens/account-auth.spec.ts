@@ -287,7 +287,7 @@ test('account-password-submitting', async ({ page }) => {
   await customer(page, NAME);
   await atSignIn(page, 'Change password');
   // Changing the password is a Server Action the account page posts: held.
-  await holdServerActions(page, '/account');
+  const release = await holdServerActions(page, '/account');
   try {
     await field(page, 'Current password').fill(TYPED.current);
     await field(page, 'New password').fill(TYPED.next);
@@ -295,7 +295,7 @@ test('account-password-submitting', async ({ page }) => {
     await expect(page.getByRole('button', { name: 'Saving…' })).toBeDisabled();
     await look(page, 'account-password-submitting', scrolled);
   } finally {
-    await page.unrouteAll({ behavior: 'ignoreErrors' });
+    await release(); // aborts what was held: it must not reach the server later
   }
 });
 
@@ -582,13 +582,13 @@ test('auth-login-google-refused', async ({ page }) => {
 test('auth-login-submitting', async ({ page }) => {
   await guestAt(page, '/login');
   // Signing in is a Server Action the page posts: held.
-  await holdServerActions(page, '/login');
+  const release = await holdServerActions(page, '/login');
   try {
     await login(page, LAN_ANH, TYPED.current);
     await expect(page.getByRole('button', { name: 'Signing in…' })).toBeDisabled();
     await look(page, 'auth-login-submitting');
   } finally {
-    await page.unrouteAll({ behavior: 'ignoreErrors' });
+    await release(); // aborts what was held: it must not reach the server later
   }
 });
 
@@ -647,12 +647,12 @@ test('auth-register-rate-limited', async ({ page }) => {
 
 test('auth-register-submitting', async ({ page }) => {
   await guestAt(page, '/register');
-  await holdServerActions(page, '/register');
+  const release = await holdServerActions(page, '/register');
   try {
     await registerForm(page, PASSWORD);
     await expect(page.getByRole('button', { name: 'Creating account…' })).toBeDisabled();
     await look(page, 'auth-register-submitting');
   } finally {
-    await page.unrouteAll({ behavior: 'ignoreErrors' });
+    await release(); // aborts what was held: it must not reach the server later
   }
 });

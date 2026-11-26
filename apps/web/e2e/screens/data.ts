@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { newId } from '@brewlite/contracts';
-import type { BrowserContext, Page } from '@playwright/test';
+import type { BrowserContext, Page, Route } from '@playwright/test';
 import { lineKey } from '../../src/lib/cart/cart';
 import {
   adminToken,
@@ -308,41 +308,73 @@ export async function earnPoints(
 
 /**
  * Holds every Server Action the page posts to `path` (they carry a `Next-Action` header) — a
- * pending state stays on screen. Release with `page.unrouteAll({ behavior: 'ignoreErrors' })`.
+ * pending state stays on screen; `only` narrows it to the posts whose body has that text. Release
+ * with `page.unrouteAll({ behavior: 'ignoreErrors' })`, or with the returned `release`, which
+ * aborts what was held: a held request left alone still reaches the server when the page closes,
+ * and lands in the next row.
  */
-export async function holdServerActions(page: Page, path: string) {
+export async function holdServerActions(page: Page, path: string, only?: string) {
+  const held: Route[] = [];
   await page.route(
     (url) => url.pathname === path,
     async (route) => {
       const request = route.request();
-      if (request.method() === 'POST' && request.headers()['next-action']) return; // never answered
+      if (
+        request.method() === 'POST' &&
+        request.headers()['next-action'] &&
+        (!only || request.postData()?.includes(only))
+      ) {
+        held.push(route); // never answered
+        return;
+      }
       await route.fallback();
     },
   );
+  return async () => {
+    for (const route of held.splice(0)) await route.abort().catch(() => undefined);
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+  };
 }
+
+/** Runs `docker compose exec -T <args>` from the repository root — the shared stack's containers. */
+function compose(...args: string[]) {
+  const docker = DOCKER;
+  if (!docker)
+    throw new Error('docker not found — these rows reach the stack through its containers');
+  execFileSync(docker, ['compose', 'exec', '-T', ...args], {
+    cwd: new URL('../../../..', import.meta.url).pathname,
+    stdio: 'ignore',
+  });
+}
+const ordering = (sql: string) =>
+  compose('postgres', 'psql', '-U', 'brewlite', '-d', 'brewlite_ordering', '-c', sql);
+const orderIdOnly = (orderId: string) => {
+  if (!/^[0-9a-f-]{36}$/.test(orderId)) throw new Error(`not an order id: ${orderId}`);
+  return orderId;
+};
 
 /**
  * The expiry job, for real: the order's deadline moved into the past in the ordering database,
  * then `job:run orders-expire` once in the running ordering container (architecture §2.6).
  */
 export function expireNow(orderId: string) {
-  const docker = DOCKER;
-  if (!docker) throw new Error('docker not found — the expiry rows run the job in its container');
-  if (!/^[0-9a-f-]{36}$/.test(orderId)) throw new Error(`not an order id: ${orderId}`);
-  const compose = (...args: string[]) =>
-    execFileSync(docker, ['compose', 'exec', '-T', ...args], {
-      cwd: new URL('../../../..', import.meta.url).pathname,
-      stdio: 'ignore',
-    });
-  compose(
-    'postgres',
-    'psql',
-    '-U',
-    'brewlite',
-    '-d',
-    'brewlite_ordering',
-    '-c',
-    `update orders set expires_at = now() - interval '1 second' where id = '${orderId}'`,
+  ordering(
+    `update orders set expires_at = now() - interval '1 second' where id = '${orderIdOnly(orderId)}'`,
   );
   compose('ordering', 'node', 'dist/scripts/job-run.js', 'orders-expire');
+}
+
+/**
+ * Paid `minutes` ago, as a board frame draws its wait chips: each order's `paid_at` moved back in
+ * the ordering database — 5 s more, so the whole minute holds for the next 55 s.
+ */
+export function paidMinutesAgo(minutes: Record<string, number>) {
+  ordering(
+    Object.entries(minutes)
+      .map(
+        ([id, m]) =>
+          `update orders set paid_at = now() - interval '${Math.trunc(m)} minutes 5 seconds' where id = '${orderIdOnly(id)}';`,
+      )
+      .join(' '),
+  );
 }

@@ -104,14 +104,14 @@ test('customer-checkout-loading', async ({ page }) => {
   await register(page);
   await withCart(page, await cartLines(FRAME_LINES));
   // The quote is a Server Action the browser posts: held, the checkout waits for its prices.
-  await holdServerActions(page, '/checkout');
+  const release = await holdServerActions(page, '/checkout');
   try {
     await page.goto('/checkout');
     await expect(page.getByRole('heading', { level: 1, name: 'Checkout' })).toBeVisible();
     await expect(page.getByRole('status', { name: 'Loading' })).toBeVisible();
     await look(page, 'customer-checkout-loading');
   } finally {
-    await page.unrouteAll({ behavior: 'ignoreErrors' });
+    await release(); // aborts what was held: it must not reach the server later
   }
 });
 
@@ -217,13 +217,13 @@ test('customer-checkout-placing', async ({ page }) => {
   await applyPromo(page, 'WELCOME10');
   await expect(place(page)).toHaveText('Place order · ₫212,400');
   // Placing is a Server Action the browser posts: held, the button stays on *Placing order…*.
-  await holdServerActions(page, '/checkout');
+  const release = await holdServerActions(page, '/checkout');
   try {
     await place(page).click();
     await expect(place(page)).toHaveText('Placing order…');
     await look(page, 'customer-checkout-placing');
   } finally {
-    await page.unrouteAll({ behavior: 'ignoreErrors' });
+    await release(); // aborts what was held: it must not reach the server later
   }
 });
 
