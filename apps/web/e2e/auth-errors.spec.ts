@@ -73,8 +73,8 @@ for (const locale of LOCALES) {
       await expect(
         page.getByText(
           locale === 'en'
-            ? 'Enter an email like name@example.com'
-            : 'Nhập email dạng ten@example.com',
+            ? 'Enter an email like you@example.com'
+            : 'Nhập email dạng ban@example.com',
         ),
       ).toBeVisible();
       await expect(

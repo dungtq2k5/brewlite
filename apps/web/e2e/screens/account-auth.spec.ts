@@ -476,7 +476,7 @@ test('auth-login-field-errors', async ({ page }) => {
   // The frame's email, with no domain; its password field is empty by its message.
   await guestAt(page, '/login');
   await login(page, 'lananh@example', '');
-  await expect(page.getByText('Enter an email like name@example.com')).toBeVisible();
+  await expect(page.getByText('Enter an email like you@example.com')).toBeVisible();
   await expect(page.getByText('Enter your password')).toBeVisible();
   await look(page, 'auth-login-field-errors');
 });
