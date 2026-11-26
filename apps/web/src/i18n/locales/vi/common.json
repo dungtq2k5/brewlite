@@ -27,7 +27,7 @@
   },
   "signOut": {
     "title": "Đăng xuất?",
-    "body": "Giỏ hàng trên thiết bị này sẽ bị xóa.",
+    "body_other": "Giỏ hàng ({{count}} món) sẽ được xoá khỏi thiết bị này khi bạn đăng xuất.",
     "confirm": "Đăng xuất",
     "cancel": "Tiếp tục mua"
   },

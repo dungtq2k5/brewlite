@@ -16,7 +16,8 @@ export function SignOutButton({
   onCancel,
 }: Readonly<{ className: string; icon?: ReactNode; onCancel?: () => void }>) {
   const { t } = useTranslation('common');
-  const [confirming, setConfirming] = useState(false);
+  // The cart's item count when Sign out is tapped; 0 means no confirm at all.
+  const [items, setItems] = useState(0);
   const [pending, startTransition] = useTransition();
 
   const run = () =>
@@ -26,11 +27,15 @@ export function SignOutButton({
     });
 
   const cancel = () => {
-    setConfirming(false);
+    setItems(0);
     onCancel?.();
   };
 
-  const onClick = () => (itemsInStorage() > 0 ? setConfirming(true) : run());
+  const onClick = () => {
+    const count = itemsInStorage();
+    if (count > 0) setItems(count);
+    else run();
+  };
 
   return (
     <>
@@ -38,10 +43,10 @@ export function SignOutButton({
         {icon}
         {t('account.signOut')}
       </button>
-      {confirming && (
+      {items > 0 && (
         <ConfirmSheet
           title={t('signOut.title')}
-          body={t('signOut.body')}
+          body={t('signOut.body', { count: items })}
           confirmLabel={t('signOut.confirm')}
           keepLabel={t('signOut.cancel')}
           pending={pending}

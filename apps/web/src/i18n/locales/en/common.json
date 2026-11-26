@@ -28,7 +28,8 @@
   },
   "signOut": {
     "title": "Sign out?",
-    "body": "Your cart on this device will be cleared.",
+    "body_one": "Your cart (1 item) is cleared from this device when you sign out.",
+    "body_other": "Your cart ({{count}} items) is cleared from this device when you sign out.",
     "confirm": "Sign out",
     "cancel": "Keep shopping"
   },

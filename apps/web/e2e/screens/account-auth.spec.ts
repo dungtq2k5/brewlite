@@ -190,7 +190,7 @@ test.describe('with points', () => {
     await frameLedger(token);
     await page.goto('/account');
     await heading(page, 'Account');
-    await expect(page.getByText('Lifetime earned · 42')).toBeVisible();
+    await expect(page.getByRole('main').getByText('Lifetime earned · 42')).toBeVisible();
     await expect(page.getByRole('link', { name: /^Reversed — order #\d+ refunded/ })).toBeVisible();
     await look(page, 'account-profile');
   });
@@ -202,7 +202,7 @@ test.describe('with points', () => {
     await vietnamese(page.context(), baseURL!);
     await page.goto('/account');
     await heading(page, 'Tài khoản');
-    await expect(page.getByText('Tổng đã nhận · 42')).toBeVisible();
+    await expect(page.getByRole('main').getByText('Tổng đã nhận · 42')).toBeVisible();
     await look(page, 'account-profile-vi');
   });
 
