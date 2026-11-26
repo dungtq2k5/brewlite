@@ -117,6 +117,20 @@ describe('AdminMenuGrpcController', () => {
       expect(deleted.categories.map((c) => c.id)).toEqual([gone.id]);
     });
 
+    it('ListCategories lists DELETED ones most recently deleted first (the list is capped)', async () => {
+      const old = await seedCategory('Aaa', {
+        deletedAt: new Date('2026-01-01'),
+        deletedById: newId(),
+      });
+      const recent = await seedCategory('Zzz', {
+        deletedAt: new Date('2026-06-01'),
+        deletedById: newId(),
+      });
+
+      const deleted = await rpc.listCategories({ deleted: true });
+      expect(deleted.categories.map((c) => c.id)).toEqual([recent.id, old.id]);
+    });
+
     it('CreateCategory keeps a given sortOrder and isActive, and a Vietnamese clash names VI', async () => {
       const created = await rpc.createCategory({
         name: { en: 'Smoothies', vi: 'Sinh to' },
@@ -216,6 +230,20 @@ describe('AdminMenuGrpcController', () => {
       expect((await rpc.listToppings({ deleted: true })).toppings.map((t) => t.id)).toEqual([
         gone.id,
       ]);
+    });
+
+    it('ListToppings lists DELETED ones most recently deleted first (the list is capped)', async () => {
+      const old = await seedTopping('Aloe', {
+        deletedAt: new Date('2026-01-01'),
+        deletedById: newId(),
+      });
+      const recent = await seedTopping('Pearl', {
+        deletedAt: new Date('2026-06-01'),
+        deletedById: newId(),
+      });
+
+      const deleted = await rpc.listToppings({ deleted: true });
+      expect(deleted.toppings.map((t) => t.id)).toEqual([recent.id, old.id]);
     });
 
     it('CreateTopping refuses a clash in each language with the right locale', async () => {
