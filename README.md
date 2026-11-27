@@ -147,6 +147,8 @@ The fake provider is the default: it produces exactly the events Stripe's webhoo
 | `TEST_LOGS=1 pnpm test` | the same, with the services' logs (tests are silent by default) |
 | `pnpm coverage` | every package's coverage (all test tiers; the web: Vitest + the e2e run's browser and server), then the ≥ 90 % check — the web held to its floor in `scripts/coverage-floor.json`. Needs the services running on the fake payment provider, and :23000 free (stop the web and Caddy containers) |
 | `pnpm --filter @brewlite/web e2e` | the browser tests against a running stack |
+| `pnpm --filter @brewlite/web screens` | every designed screen and state, drawn by a pinned browser (Docker) and compared with its approved screenshot; `screens:update` rewrites the screenshots |
+| `pnpm --filter @brewlite/web screens:review` | puts each new or changed screenshot beside its Figma frame, in `apps/web/screens-review/index.html`. Needs `FIGMA_TOKEN`: a personal Figma token (*File content: read*), exported in your shell, never in a file |
 | `pnpm lint` · `pnpm typecheck` · `pnpm format:check` · `pnpm lint:md` | the other checks CI runs |
 | `pnpm db:migrate:dev` | create a migration from a Prisma schema change |
 | `pnpm proto:generate` | regenerate the gRPC code after a `.proto` change |

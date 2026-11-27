@@ -548,6 +548,7 @@ Every durable consumer is a `JetStreamConsumer` subclass, started from the servi
 ### 11.4 Accessibility
 
 - Every interactive element has an accessible name; an icon-only button has an `aria-label`.
+- **A control's accessible name contains its visible text** (WCAG 2.5.3, *Label in Name*), so a voice-control user can say what they see. Words only a screen reader needs go after it, in a `sr-only` span, not in an `aria-label` that replaces the visible text.
 - Order status is shown as text, never colour alone.
 - Every form control has a `<label>`; errors are announced (`aria-live="polite"`).
 - Touch targets at least 44 × 44 px.
@@ -740,6 +741,17 @@ SonarCloud's free plan cannot change its quality gate, so the rule is ours: **ev
 - **`pnpm coverage`** runs it all locally: it needs the infrastructure up, port 23000 free, and **the fake payment provider** (it refuses on Stripe, which would skip the paid flows).
 
 ---
+
+### 16.6 Screens — every designed state, held to an approved baseline
+
+[ADR 0036](./decisions/0036-the-build-is-held-to-approved-screenshots-each-reviewed-against-its-figma-frame.md) · architecture §8.
+
+- **The state map** `apps/web/e2e/screens/states.ts` names every designed state, `<area>-<screen>-<state>`, with its route, widths, Figma node per width, how it is reached and what is masked. A state that cannot be reached says why (`skip`). `states.test.ts` fails if a drawn state has no `look()` call, or a `look()` names no state.
+- **A row drives the app into its state, then calls `look(page, '<state-id>')`.** It resizes in place to each width, runs axe (serious or critical fails, contrast included), checks sideways scroll and compares with `<state-id>@<width>.png`. A row loads the data its frame draws and restores anything it changed.
+- **Masks:** `data-variable` on a component whose content varies run to run (an order number, a time), and `time`. Only visible elements are masked. `data-variable` is a mask hook, **never** an assertion selector. A masked element sits in a box whose size does not depend on its text.
+- **Baselines** are written only through the pinned browser: `pnpm --filter @brewlite/web screens:update`. The compare uses a colour `threshold` of **0.05**: not 0, which fails on run-to-run anti-aliasing, and not Playwright's default 0.2, which hides a colour change.
+- **Figma is the base.** A new or changed baseline is compared with its frame: `screens:review` (needs `FIGMA_TOKEN`, a personal read-only Figma token, kept in your shell, never in a file) writes a side-by-side report. Drift is fixed in the code to match the frame. A difference where the build is more reasonable is listed for the user to decide, and then the frame changes. The PR template's *Matches its Figma frame* box records the review.
+- **The screens setup** clears what earlier runs left behind: it soft-deletes live `e2e-*` menu rows, and permanently deletes `e2e-` rows that are already soft-deleted, never a seeded id.
 
 ## 17. Git and review
 
