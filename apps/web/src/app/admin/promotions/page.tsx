@@ -54,6 +54,12 @@ export default async function PromotionsPage({
   const rows = res.status === 200 ? (res.data.data ?? []) : [];
   const total = res.status === 200 ? (res.data.meta?.total ?? 0) : 0;
   const now = new Date();
+  // `1 Jun – 30 Jun` (`102:3328`); a day in another year keeps its year.
+  const year = formatDay(now.toISOString(), 'en', true).slice(-4);
+  const day = (iso: string) => {
+    const withYear = formatDay(iso, locale, true);
+    return withYear.endsWith(year) ? formatDay(iso, locale) : withYear;
+  };
   const current: Record<string, string> = {
     ...(q ? { q } : {}),
     ...(deleted ? { deleted: 'true' } : {}),
@@ -99,12 +105,12 @@ export default async function PromotionsPage({
           <AdminTable caption={t('promo.title')}>
             <thead>
               <tr>
-                <Th>{t('promo.cols.code')}</Th>
-                <Th>{t('promo.cols.discount')}</Th>
-                <Th>{t('promo.cols.window')}</Th>
-                <Th>{t('promo.cols.uses')}</Th>
-                <Th>{t('promo.cols.state')}</Th>
-                <Th>
+                <Th className="w-[200px]">{t('promo.cols.code')}</Th>
+                <Th className="w-[198px]">{t('promo.cols.discount')}</Th>
+                <Th className="w-[170px]">{t('promo.cols.window')}</Th>
+                <Th className="w-[100px] text-right">{t('promo.cols.uses')}</Th>
+                <Th className="w-[130px]">{t('promo.cols.state')}</Th>
+                <Th className="w-[70px]">
                   <span className="sr-only">{t('action.edit')}</span>
                 </Th>
               </tr>
@@ -115,23 +121,20 @@ export default async function PromotionsPage({
                   <Td>
                     <Link
                       href={`/admin/promotions/${p.id}`}
-                      className={`${mono.className} font-semibold underline`}
+                      className={`${mono.className} text-[15px] leading-[22px] font-bold`}
                     >
                       {p.code}
                     </Link>
                   </Td>
-                  <Td>
+                  <Td className="text-sm">
                     {discountWords(t, locale, p)}
-                    {p.minSubtotalVnd > 0 && (
-                      <span className="text-base-content/70 block text-sm">
-                        {t('promo.min', { amount: formatVnd(p.minSubtotalVnd, locale) })}
-                      </span>
-                    )}
+                    {p.minSubtotalVnd > 0 &&
+                      ` · ${t('promo.min', { amount: formatVnd(p.minSubtotalVnd, locale) })}`}
                   </Td>
                   <Td className="text-sm whitespace-nowrap">
-                    {formatDay(p.startsAt, locale, true)} → {formatDay(p.endsAt, locale, true)}
+                    {day(p.startsAt)} – {day(p.endsAt)}
                   </Td>
-                  <Td className="tabular-nums">
+                  <Td className="text-right text-sm tabular-nums">
                     {p.maxUses === null
                       ? t('promo.usedUnlimited', { used: p.usedCount })
                       : t('promo.used', { used: p.usedCount, max: p.maxUses })}

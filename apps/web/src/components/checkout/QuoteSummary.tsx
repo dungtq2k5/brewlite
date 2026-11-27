@@ -18,6 +18,7 @@ export function QuoteSummary({
   totalVnd,
   pointsEarnable,
   showPoints = false,
+  note,
 }: Readonly<{
   subtotalVnd: number | null;
   promoCode: string | null;
@@ -27,6 +28,8 @@ export function QuoteSummary({
   totalVnd: number | null;
   pointsEarnable?: number | null;
   showPoints?: boolean;
+  /** A placed order's points line (admin: *21 points earned*), in place of the checkout's. */
+  note?: string;
 }>) {
   const { t, i18n } = useTranslation('checkout');
   const locale = i18n.language as Locale;
@@ -57,12 +60,13 @@ export function QuoteSummary({
           <dd className="text-2xl leading-8 font-bold tabular-nums">{money(totalVnd)}</dd>
         </div>
       </dl>
-      {showPoints && (
+      {(showPoints || note) && (
         <p className="text-primary mt-2.5 flex items-center gap-1.5 text-sm font-medium">
           <Sparkles aria-hidden size={16} />
-          {pointsEarnable === null || pointsEarnable === undefined
-            ? t('summary.earnLater')
-            : t('summary.earn', { count: pointsEarnable })}
+          {note ??
+            (pointsEarnable === null || pointsEarnable === undefined
+              ? t('summary.earnLater')
+              : t('summary.earn', { count: pointsEarnable }))}
         </p>
       )}
     </div>

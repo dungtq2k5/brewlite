@@ -32,6 +32,7 @@ export type State = DrawnState | SkippedState;
 
 const at390 = (node: string, frame = 844) => ({ 390: { node, frame } });
 const at1024 = (node: string, frame = 768) => ({ 1024: { node, frame } });
+const at1280 = (node: string, frame = 800) => ({ 1280: { node, frame } });
 const SERVER_FETCH = 'server-side fetch — the browser cannot hold it (handoff: not reachable)';
 const GATEWAY_DOWN = 'needs the gateway down — not in the shared stack (handoff)';
 const STRIPE_ONLY = 'Stripe only — the suite runs the fake provider (handoff: manual check)';
@@ -337,6 +338,114 @@ export const STATES: Record<string, State> = {
     skip: GATEWAY_DOWN,
     widths: at1024('86:8020'),
   },
+
+  // Admin (D05) — the desktop console, 1280 only (no phone layout).
+  'admin-categories': { route: '/admin/categories', widths: at1280('97:21') },
+  'admin-categories-reordering': { route: '/admin/categories', widths: at1280('97:358') },
+  'admin-categories-name-taken': { route: '/admin/categories', widths: at1280('97:691') },
+  'admin-categories-delete-confirm': { route: '/admin/categories', widths: at1280('97:1066') },
+  'admin-categories-in-use': { route: '/admin/categories', widths: at1280('97:1410') },
+  'admin-categories-deleted': { route: '/admin/categories', widths: at1280('97:1752') },
+  'admin-categories-loading': {
+    route: '/admin/categories',
+    skip: SERVER_FETCH,
+    widths: at1280('97:1985'),
+  },
+  'admin-categories-empty': {
+    route: '/admin/categories',
+    skip: 'the seed always has categories — not reachable (handoff: skip)',
+    widths: at1280('97:2154'),
+  },
+  'admin-categories-failed': {
+    route: '/admin/categories',
+    skip: GATEWAY_DOWN,
+    widths: at1280('97:2323'),
+  },
+  'admin-products': { route: '/admin/products', widths: at1280('98:911') },
+  'admin-products-filtered': { route: '/admin/products', widths: at1280('98:1293') },
+  'admin-products-deleted': { route: '/admin/products', widths: at1280('98:1528') },
+  'admin-toppings': { route: '/admin/toppings', widths: at1280('98:2144') },
+  'admin-toppings-name-taken': { route: '/admin/toppings', widths: at1280('98:2437') },
+  'admin-toppings-deleted': { route: '/admin/toppings', widths: at1280('98:2768') },
+  'admin-product-editor': { route: '/admin/products/[id]', widths: at1280('100:1600', 2236) },
+  'admin-product-editor-vi': { route: '/admin/products/[id]', widths: at1280('100:4483', 2236) },
+  'admin-product-new': { route: '/admin/products/new', widths: at1280('100:1968', 2012) },
+  'admin-product-editor-uploading': {
+    route: '/admin/products/[id]',
+    widths: at1280('100:2304', 2236),
+  },
+  'admin-product-editor-upload-refused': {
+    route: '/admin/products/[id]',
+    widths: at1280('100:2664', 2242),
+  },
+  'admin-product-editor-field-errors': {
+    route: '/admin/products/[id]',
+    widths: at1280('100:3024', 2354),
+  },
+  'admin-product-editor-partial-failure': {
+    route: '/admin/products/[id]',
+    widths: at1280('100:3410', 2300),
+  },
+  'admin-product-editor-leave-prompt': {
+    route: '/admin/products/[id]',
+    widths: at1280('100:3770', 2236),
+  },
+  'admin-product-editor-deleted': {
+    route: '/admin/products/[id]',
+    widths: at1280('100:4131', 2306),
+  },
+  'admin-promotions': { route: '/admin/promotions', widths: at1280('102:3328') },
+  'admin-promotions-create': { route: '/admin/promotions/new', widths: at1280('102:3633', 1072) },
+  'admin-promotions-create-errors': {
+    route: '/admin/promotions/new',
+    widths: at1280('102:3858', 1166),
+  },
+  'admin-promotions-edit': { route: '/admin/promotions/[id]', widths: at1280('102:4106', 1070) },
+  'admin-promotions-delete-confirm': {
+    route: '/admin/promotions/[id]',
+    widths: at1280('102:4357'),
+  },
+  'admin-promotions-empty': {
+    route: '/admin/promotions',
+    skip: 'the seed always has promotions — not reachable (handoff: skip)',
+    widths: at1280('102:4592'),
+  },
+  'admin-users': { route: '/admin/users', widths: at1280('104:3764') },
+  'admin-users-empty-search': { route: '/admin/users', widths: at1280('104:4078') },
+  'admin-user-customer': { route: '/admin/users/[id]', widths: at1280('104:4245', 1445) },
+  'admin-user-customer-vi': { route: '/admin/users/[id]', widths: at1280('104:6684', 1445) },
+  'admin-user-staff': { route: '/admin/users/[id]', widths: at1280('104:4502', 937) },
+  'admin-user-yourself': { route: '/admin/users/[id]', widths: at1280('104:4712', 937) },
+  'admin-user-locked-until': { route: '/admin/users/[id]', widths: at1280('104:4923', 1501) },
+  'admin-user-locked': { route: '/admin/users/[id]', widths: at1280('104:5180', 993) },
+  'admin-user-deactivated': { route: '/admin/users/[id]', widths: at1280('104:5392', 1445) },
+  'admin-user-role-confirm': { route: '/admin/users/[id]', widths: at1280('104:5646', 1445) },
+  'admin-user-lock-dialog': { route: '/admin/users/[id]', widths: at1280('104:5922', 1445) },
+  'admin-user-deactivate-confirm': { route: '/admin/users/[id]', widths: at1280('104:6202', 1445) },
+  'admin-user-last-admin': { route: '/admin/users/[id]', widths: at1280('104:6468', 1007) },
+  'admin-orders': { route: '/admin/orders', widths: at1280('105:5029', 844) },
+  'admin-orders-filtered': { route: '/admin/orders', widths: at1280('105:5395') },
+  'admin-orders-empty': { route: '/admin/orders', widths: at1280('105:5668') },
+  'admin-order': { route: '/admin/orders/[id]', widths: at1280('105:5835', 1146) },
+  'admin-order-vi': { route: '/admin/orders/[id]', widths: at1280('105:7061', 1146) },
+  'admin-order-points': { route: '/admin/orders/[id]', widths: at1280('115:2295', 1146) },
+  'admin-order-cancelled': { route: '/admin/orders/[id]', widths: at1280('105:6124', 1095) },
+  'admin-order-refund-failed': {
+    route: '/admin/orders/[id]',
+    skip: 'a failed refund cannot be forced — the fake provider refunds at once (handoff: skip)',
+    widths: at1280('105:6387', 1095),
+  },
+  'admin-order-degraded': {
+    route: '/admin/orders/[id]',
+    skip: 'needs identity or payment down — not in the shared stack (handoff: skip)',
+    widths: at1280('105:6647', 1032),
+  },
+  'admin-order-not-found': { route: '/admin/orders/[id]', widths: at1280('105:6916') },
+  'admin-sales': { route: '/admin', widths: at1280('106:6072', 1192) },
+  'admin-sales-quiet': { route: '/admin', widths: at1280('106:6413', 1192) },
+  'admin-sales-range-too-long': { route: '/admin', widths: at1280('106:6700') },
+  'admin-sales-loading': { route: '/admin', skip: SERVER_FETCH, widths: at1280('106:6877', 972) },
+  'admin-sales-failed': { route: '/admin', skip: GATEWAY_DOWN, widths: at1280('106:7145') },
 };
 
 export const isSkipped = (state: State): state is SkippedState => 'skip' in state;

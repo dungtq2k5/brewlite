@@ -25,8 +25,11 @@ const initials = (name: string) =>
 export function AccountMenu({
   user,
   withLanguage = false,
+  compact = false,
 }: Readonly<{
   user: AccountMenuUser;
+  /** The admin top bar draws the avatar alone at every width (frame 97:21's Account Button). */
+  compact?: boolean;
   /** The staff shell hides its header language switch on a phone; the sheet carries it instead. */
   withLanguage?: boolean;
 }>) {
@@ -66,23 +69,29 @@ export function AccountMenu({
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((o) => !o)}
-        className="flex min-h-11 items-center gap-2 sm:bg-base-200 sm:rounded-full sm:pr-3 sm:pl-1.5"
+        className={
+          compact
+            ? 'grid size-11 place-items-center rounded-full'
+            : 'flex min-h-11 items-center gap-2 sm:bg-base-200 sm:rounded-full sm:pr-3 sm:pl-1.5'
+        }
       >
         <span
           aria-hidden
           data-variable
-          className="bg-secondary text-secondary-content grid size-[34px] place-items-center rounded-full text-[13px] leading-[18px] font-bold sm:size-8 sm:text-xs sm:leading-4"
+          className={`bg-secondary text-secondary-content grid size-[34px] place-items-center rounded-full text-[13px] leading-[18px] font-bold ${compact ? '' : 'sm:size-8 sm:text-xs sm:leading-4'}`}
         >
           {initials(user.fullName)}
         </span>
-        <span
-          data-variable
-          className="hidden items-center gap-2 text-[15px] leading-[23px] font-semibold sm:flex"
-        >
-          {shortName}
-          <ChevronDown aria-hidden size={18} />
-        </span>
-        <span className="sr-only sm:hidden">{shortName}</span>
+        {!compact && (
+          <span
+            data-variable
+            className="hidden items-center gap-2 text-[15px] leading-[23px] font-semibold sm:flex"
+          >
+            {shortName}
+            <ChevronDown aria-hidden size={18} />
+          </span>
+        )}
+        <span className={compact ? 'sr-only' : 'sr-only sm:hidden'}>{shortName}</span>
         <span className="sr-only"> {t('header.account')}</span>
       </button>
       {open && (

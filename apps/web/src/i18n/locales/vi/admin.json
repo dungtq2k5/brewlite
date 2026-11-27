@@ -46,7 +46,8 @@
     "discard": "Bỏ thay đổi",
     "save": "Lưu thay đổi",
     "retry": "Lưu lại {{section}}",
-    "and": " và "
+    "and": " và ",
+    "notCreated": "Món mới — chưa tạo"
   },
   "leave": {
     "title": "Rời trang mà không lưu?",
@@ -172,7 +173,13 @@
     "summary_other": "Có {{count}} chỗ cần sửa trước khi lưu",
     "created": "Đã tạo món",
     "sectionFailed": "Phần này chưa lưu được. Thay đổi của bạn vẫn còn.",
-    "photoFailed": "Ảnh chưa tải lên được. Thử lại ở phần Ảnh."
+    "photoFailed": "Ảnh chưa tải lên được. Thử lại ở phần Ảnh.",
+    "placeholder": {
+      "nameEn": "VD: Brown sugar milk tea",
+      "nameVi": "VD: Trà sữa đường đen",
+      "description": "VD: Không bắt buộc"
+    },
+    "stockNew": "Không đếm — đặt số lượng ở trang Kho sau khi tạo."
   },
   "photo": {
     "drop": "Thả ảnh vào hoặc chọn tệp",
@@ -187,7 +194,8 @@
     "wrongType": "Hãy dùng JPEG, PNG hoặc WebP.",
     "pending": "Sẽ tải lên khi bạn lưu.",
     "removing": "Sẽ gỡ khi bạn lưu.",
-    "alt": "Xem trước ảnh đã chọn"
+    "alt": "Xem trước ảnh đã chọn",
+    "current": "Ảnh hiện tại của món"
   },
   "topping": {
     "title": "Topping",
@@ -285,7 +293,10 @@
       "codeRule": "Dùng 3–32 chữ và số.",
       "needNumber": "Nhập số nguyên từ 1 trở lên.",
       "needDate": "Chọn ngày và giờ.",
-      "needAmount": "Nhập số tiền nguyên (₫)."
+      "needAmount": "Nhập số tiền nguyên (₫).",
+      "sectionDiscount": "Mã và mức giảm",
+      "sectionWhen": "Thời gian và số lượt",
+      "fixCount_other": "Có {{count}} chỗ cần sửa — xem đánh dấu bên dưới."
     },
     "locked": "Đã khóa — đã có đơn dùng mức giảm này. Hãy tạo khuyến mãi mới để thay đổi.",
     "deleteTitle": "Xóa {{code}}?",
@@ -351,6 +362,7 @@
     "none": "Không có người dùng phù hợp.",
     "noneHint": "Kiểm tra chính tả hoặc xóa bộ lọc.",
     "back": "Người dùng",
+    "you": "(bạn)",
     "since": "Tham gia {{day}}",
     "access": {
       "title": "Quyền truy cập",
@@ -400,6 +412,7 @@
       "seeAll": "Xem mọi đơn của họ →",
       "noOrders": "Chưa có đơn nào.",
       "counter": "Hoạt động tại quầy",
+      "counterHint": "Các đơn họ đã xử lý và thao tác họ làm trong khoảng thời gian này.",
       "handled": "Đơn đã xử lý",
       "started": "Bắt đầu",
       "ready": "Xong",
@@ -411,14 +424,6 @@
       "custom": "Tùy chọn…",
       "from": "Từ",
       "to": "Đến",
-      "ledger": {
-        "EARN": "Tích điểm đơn #{{no}}",
-        "EARN_REVERSED": "Trừ lại đơn #{{no}}",
-        "REDEEM": "Dùng điểm đơn #{{no}}",
-        "REDEEM_RETURNED": "Hoàn điểm đơn #{{no}}"
-      },
-      "balance": "{{count}} điểm",
-      "lifetime": "Đã tích tổng cộng",
       "noPoints": "Chưa có biến động điểm."
     }
   },
@@ -430,6 +435,19 @@
     "statusAny": "Trạng thái: Tất cả",
     "statusIs": "Trạng thái: {{label}}",
     "dateToday": "Ngày: Hôm nay",
+    "dateAny": "Ngày: Tất cả",
+    "sort": {
+      "-createdAt": "Mới nhất",
+      "createdAt": "Cũ nhất",
+      "-totalVnd": "Tổng cao nhất",
+      "totalVnd": "Tổng thấp nhất"
+    },
+    "placedPickup": "{{placed}} · nhận tại quầy",
+    "withNote": "{{status}} — “{{note}}”",
+    "provider": {
+      "STRIPE": "Stripe",
+      "FAKE": "Cổng thử nghiệm"
+    },
     "from": "Từ",
     "to": "Đến",
     "filterUser": "Đang xem đơn của một khách",
@@ -459,15 +477,10 @@
     "refundTitle": "Hoàn tiền",
     "customer": "Khách hàng",
     "items": "Các món",
-    "note": "Ghi chú",
-    "subtotal": "Tạm tính",
-    "promo": "Mã {{code}}",
     "points": "Giảm bằng điểm",
-    "total": "Tổng",
     "pointsEarned": "Đã tích {{count}} điểm",
     "pointsReversed": "Đã trừ lại {{count}} điểm",
     "pointsSpent": "Đã dùng {{count}} điểm",
-    "pointsCount": "Điểm · {{count}}",
     "actor": {
       "CUSTOMER": "khách",
       "STAFF": "nhân viên",
@@ -531,6 +544,10 @@
     "tooLong": "Khoảng này dài {{count}} ngày — hãy chọn tối đa 93 ngày.",
     "failed": "Không tải được báo cáo doanh số.",
     "retry": "Thử lại",
-    "noSales": "Không có đơn đã thanh toán trong khoảng này."
+    "noSales": "Không có đơn đã thanh toán trong khoảng này.",
+    "paidCaption": "đã thanh toán, không tính hoàn tiền",
+    "todayCaption": "hôm nay",
+    "rangeOrders": "{{range}} · số đơn",
+    "rangeRevenue": "{{range}} · doanh thu"
   }
 }

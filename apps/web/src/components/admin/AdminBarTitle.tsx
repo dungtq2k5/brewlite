@@ -13,5 +13,5 @@ export function AdminBarTitle() {
   const { t } = useTranslation('admin');
   const path = usePathname();
   const section = SECTIONS.find((s) => path === `/admin/${s}` || path.startsWith(`/admin/${s}/`));
-  return <p className="text-2xl font-semibold">{t(`bar.${section ?? 'overview'}`)}</p>;
+  return <p className="text-2xl font-bold">{t(`bar.${section ?? 'overview'}`)}</p>;
 }

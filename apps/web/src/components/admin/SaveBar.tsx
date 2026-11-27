@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import type { Section } from '@/lib/admin/product-save';
 
 export type SaveBarState =
+  | { kind: 'new' }
   | { kind: 'unsaved'; sections: readonly Section[] }
   | { kind: 'saving' }
   | { kind: 'partial'; saved: readonly Section[]; failed: readonly Section[] }
@@ -33,6 +34,7 @@ export function SaveBar({
   let message: string;
   if (state.kind === 'saving') message = t('saveBar.saving');
   else if (state.kind === 'saved') message = t('saveBar.saved');
+  else if (state.kind === 'new') message = t('saveBar.notCreated');
   else if (state.kind === 'partial') {
     message = [
       state.saved.length > 0 ? t('saveBar.savedSome', { sections: list(state.saved) }) : '',
@@ -43,23 +45,17 @@ export function SaveBar({
   } else message = t('saveBar.unsaved', { sections: list(state.sections) });
 
   const busy = state.kind === 'saving';
+  const retry = state.kind === 'partial' ? state.failed[0] : undefined;
+  // Frame 100:1600's Save Bar: the page's full width, flush with its bottom; after a partial
+  // failure the words turn red and *Retry <section>* takes the main button's place (100:3410).
   return (
-    <div className="border-base-300 bg-base-100 sticky bottom-0 -mx-6 mt-6 flex flex-wrap items-center gap-3 border-t px-6 py-3">
-      <p role="status" className="flex flex-1 items-center gap-2 font-medium">
-        {busy && (
-          <LoaderCircle aria-hidden size={18} className="animate-spin motion-reduce:animate-none" />
-        )}
+    <div className="border-base-300 bg-base-100 sticky bottom-0 -mx-8 -mb-8 mt-7 flex flex-wrap items-center gap-3 border-t py-3.5 pr-6 pl-8">
+      <p
+        role="status"
+        className={`flex-1 text-[15px] leading-[22px] font-semibold ${state.kind === 'partial' ? 'text-error' : ''}`}
+      >
         {message}
       </p>
-      {state.kind === 'partial' && state.failed[0] && (
-        <button
-          type="button"
-          className="btn btn-outline min-h-11"
-          onClick={() => onRetry(state.failed[0]!)}
-        >
-          {t('saveBar.retry', { section: name(state.failed[0]) })}
-        </button>
-      )}
       {state.kind !== 'saved' && (
         <>
           <button
@@ -70,14 +66,31 @@ export function SaveBar({
           >
             {t('saveBar.discard')}
           </button>
-          <button
-            type="button"
-            className="btn btn-primary min-h-11"
-            disabled={busy}
-            onClick={onSave}
-          >
-            {t('saveBar.save')}
-          </button>
+          {retry ? (
+            <button
+              type="button"
+              className="btn btn-primary min-h-11"
+              onClick={() => onRetry(retry)}
+            >
+              {t('saveBar.retry', { section: name(retry) })}
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="btn btn-primary min-h-11"
+              disabled={busy}
+              onClick={onSave}
+            >
+              {busy && (
+                <LoaderCircle
+                  aria-hidden
+                  size={20}
+                  className="animate-spin motion-reduce:animate-none"
+                />
+              )}
+              {busy ? t('action.saving') : t('saveBar.save')}
+            </button>
+          )}
         </>
       )}
     </div>

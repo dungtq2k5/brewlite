@@ -40,7 +40,12 @@ export default defineConfig({
       dependencies: ['screens-browser'],
       retries: 0, // a screenshot that needs a retry is a finding
       snapshotPathTemplate: '{testDir}/screens/__screenshots__/{arg}{ext}',
-      expect: { toHaveScreenshot: { animations: 'disabled', caret: 'hide', scale: 'css' } },
+      // `threshold: 0.05`: Playwright's default (0.2) let faint changes (a 1-px shadow, a ring's
+      // colour) pass as "the same" and never reach the baseline; 0 fails on a few anti-aliased pixels
+      // that change run to run even in the one pinned browser.
+      expect: {
+        toHaveScreenshot: { animations: 'disabled', caret: 'hide', scale: 'css', threshold: 0.05 },
+      },
       use: {
         ...phone,
         connectOptions: { wsEndpoint: BROWSER_WS, exposeNetwork: '<loopback>' },

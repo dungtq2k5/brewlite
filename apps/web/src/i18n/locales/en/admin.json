@@ -46,7 +46,8 @@
     "discard": "Discard",
     "save": "Save changes",
     "retry": "Retry {{section}}",
-    "and": " and "
+    "and": " and ",
+    "notCreated": "New product — not created yet"
   },
   "leave": {
     "title": "Leave without saving?",
@@ -175,7 +176,13 @@
     "summary_other": "{{count}} things to fix before saving",
     "created": "Product created",
     "sectionFailed": "This section did not save. Your edits are kept.",
-    "photoFailed": "The photo did not upload. Retry it from the Photo section."
+    "photoFailed": "The photo did not upload. Retry it from the Photo section.",
+    "placeholder": {
+      "nameEn": "e.g. Brown sugar milk tea",
+      "nameVi": "e.g. Trà sữa đường đen",
+      "description": "e.g. Optional"
+    },
+    "stockNew": "Not counted — set a count on Stock after creating."
   },
   "photo": {
     "drop": "Drop a photo or choose a file",
@@ -190,7 +197,8 @@
     "wrongType": "Use a JPEG, PNG or WebP.",
     "pending": "Will upload when you save.",
     "removing": "Will be removed when you save.",
-    "alt": "Preview of the chosen photo"
+    "alt": "Preview of the chosen photo",
+    "current": "The product’s photo"
   },
   "topping": {
     "title": "Toppings",
@@ -289,7 +297,11 @@
       "codeRule": "Use 3–32 letters and digits.",
       "needNumber": "Enter a whole number, 1 or more.",
       "needDate": "Choose a date and time.",
-      "needAmount": "Enter a whole amount in ₫."
+      "needAmount": "Enter a whole amount in ₫.",
+      "sectionDiscount": "Code and discount",
+      "sectionWhen": "When and how often",
+      "fixCount_one": "{{count}} thing to fix — marked below.",
+      "fixCount_other": "{{count}} things to fix — marked below."
     },
     "locked": "Locked — orders already used this discount. Make a new promotion to change it.",
     "deleteTitle": "Delete {{code}}?",
@@ -356,6 +368,7 @@
     "none": "No users match.",
     "noneHint": "Check the spelling, or clear the filters.",
     "back": "Users",
+    "you": "(you)",
     "since": "Joined {{day}}",
     "access": {
       "title": "Access",
@@ -405,6 +418,7 @@
       "seeAll": "See all their orders →",
       "noOrders": "No orders yet.",
       "counter": "Counter activity",
+      "counterHint": "Orders they handled and the moves they made in the range.",
       "handled": "Orders handled",
       "started": "Started",
       "ready": "Ready",
@@ -416,14 +430,6 @@
       "custom": "Custom…",
       "from": "From",
       "to": "To",
-      "ledger": {
-        "EARN": "Earned on #{{no}}",
-        "EARN_REVERSED": "Reversed on #{{no}}",
-        "REDEEM": "Redeemed on #{{no}}",
-        "REDEEM_RETURNED": "Returned from #{{no}}"
-      },
-      "balance": "{{count}} points",
-      "lifetime": "Earned in total",
       "noPoints": "No point movements yet."
     }
   },
@@ -436,6 +442,19 @@
     "statusAny": "Status: Any",
     "statusIs": "Status: {{label}}",
     "dateToday": "Date: Today",
+    "dateAny": "Date: Any",
+    "sort": {
+      "-createdAt": "Newest",
+      "createdAt": "Oldest",
+      "-totalVnd": "Highest total",
+      "totalVnd": "Lowest total"
+    },
+    "placedPickup": "{{placed}} · pickup at the counter",
+    "withNote": "{{status}} — “{{note}}”",
+    "provider": {
+      "STRIPE": "Stripe",
+      "FAKE": "Test provider"
+    },
     "from": "From",
     "to": "To",
     "filterUser": "Showing one customer’s orders",
@@ -465,15 +484,10 @@
     "refundTitle": "Refund",
     "customer": "Customer",
     "items": "Items",
-    "note": "Note",
-    "subtotal": "Subtotal",
-    "promo": "Promo {{code}}",
     "points": "Points discount",
-    "total": "Total",
     "pointsEarned": "{{count}} points earned",
     "pointsReversed": "{{count}} points reversed",
     "pointsSpent": "{{count}} points spent",
-    "pointsCount": "Points · {{count}}",
     "actor": {
       "CUSTOMER": "customer",
       "STAFF": "staff",
@@ -537,6 +551,10 @@
     "tooLong": "That range is {{count}} days — choose 93 days or fewer.",
     "failed": "We couldn’t load the sales report.",
     "retry": "Try again",
-    "noSales": "No paid orders in this range."
+    "noSales": "No paid orders in this range.",
+    "paidCaption": "paid, refunds excluded",
+    "todayCaption": "today",
+    "rangeOrders": "{{range}} · orders",
+    "rangeRevenue": "{{range}} · revenue"
   }
 }

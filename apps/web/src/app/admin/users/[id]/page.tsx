@@ -1,3 +1,4 @@
+import { ChevronLeft } from 'lucide-react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import {
@@ -18,6 +19,7 @@ import { firstParam, readOptionalChoice, type RawParams } from '@/lib/admin/list
 import { checkRange, resolveRange, type RangePreset } from '@/lib/admin/range';
 import { userStatus } from '@/lib/admin/user-status';
 import { getMe } from '@/lib/me';
+import { formatOrderDate } from '@/lib/order-date';
 import { withRequestId } from '@/lib/with-request-id';
 import type { Metadata } from 'next';
 
@@ -27,6 +29,15 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 const PRESETS = ['thisWeek', 'lastWeek', 'thisMonth', 'custom'] as const;
+
+/** *Nguyễn Lan Anh* → *LA*: the last two words, as the account menu draws them. */
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(-2)
+    .map((w) => w[0]!.toUpperCase())
+    .join('');
 
 /** `/admin/users/[id]` (`104:4300` …): who they are, *Access*, then points + orders or counter activity. */
 export default async function UserPage({
@@ -78,11 +89,14 @@ export default async function UserPage({
     body = (
       <section
         aria-labelledby="counter-title"
-        className="border-base-300 bg-base-100 rounded-box flex flex-col gap-4 border p-6"
+        className="border-base-300 bg-base-100 rounded-box flex flex-col gap-3.5 border p-6"
       >
-        <h2 id="counter-title" className="text-xl font-semibold">
-          {t('users.detail.counter')}
-        </h2>
+        <div className="flex flex-col gap-0.5">
+          <h2 id="counter-title" className="text-xl font-bold">
+            {t('users.detail.counter')}
+          </h2>
+          <p className="text-base-content/72 text-sm">{t('users.detail.counterHint')}</p>
+        </div>
         <RangePicker
           path={`/admin/users/${id}`}
           params={{}}
@@ -106,25 +120,59 @@ export default async function UserPage({
           applyLabel={t('sales.apply')}
           navLabel={t('sales.rangeNav')}
         />
-        {stats?.status === 200 && stats.data.data && <CounterTiles stats={stats.data.data} />}
+        {stats?.status === 200 && stats.data.data && (
+          <>
+            <CounterTiles stats={stats.data.data} />
+            {/* The range follows the clock: a mask hook (the line is as wide as the card). */}
+            <p data-variable className="text-base-content/70 text-[13px] leading-[18px]">
+              {formatDay(`${range.from}T12:00:00+07:00`, locale)} –{' '}
+              {formatDay(`${range.to}T12:00:00+07:00`, locale, true)} · {t('orders.vnTime')}
+            </p>
+          </>
+        )}
       </section>
     );
   }
 
+  const isSelf = me?.id === user.id;
   return (
-    <div className="flex flex-col gap-4">
-      <Link href="/admin/users" className="min-h-11 text-sm font-medium underline">
-        ‹ {t('users.back')}
+    <div className="flex flex-col gap-5">
+      <Link
+        href="/admin/users"
+        className="flex min-h-11 items-center gap-1 self-start text-sm font-medium"
+      >
+        <ChevronLeft aria-hidden size={18} />
+        {t('users.back')}
       </Link>
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-3xl font-bold">{user.fullName}</h1>
-        <RoleBadge role={user.role} />
-        <UserStatusBadge status={status} />
+      <div className="flex items-center gap-4">
+        <span
+          aria-hidden
+          className="bg-secondary text-secondary-content grid size-16 shrink-0 place-items-center rounded-full text-[22px] leading-7 font-bold"
+        >
+          {initials(user.fullName)}
+        </span>
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-[26px] leading-[34px] font-bold">{user.fullName}</h1>
+            <RoleBadge role={user.role} />
+            <UserStatusBadge status={status} />
+            {isSelf && <span className="text-base-content/70">{t('users.you')}</span>}
+          </div>
+          {/* The last sign-in follows the clock: a mask hook (the line is as wide as the column). */}
+          <p data-variable className="text-base-content/72 w-full text-sm">
+            {[
+              user.email,
+              user.hasPassword ? t('users.method.password') : t('users.method.social'),
+              t('users.since', { day: formatDay(user.createdAt, locale, true) }),
+              user.lastLoginAt &&
+                `${t('users.cols.last')} ${formatOrderDate(user.lastLoginAt, locale)}`,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </p>
+        </div>
       </div>
-      <p className="text-base-content/80">
-        {user.email} · {t('users.since', { day: formatDay(user.createdAt, locale, true) })}
-      </p>
-      <UserAccess user={user} status={status} isSelf={me?.id === user.id} />
+      <UserAccess user={user} status={status} isSelf={isSelf} />
       {body}
     </div>
   );

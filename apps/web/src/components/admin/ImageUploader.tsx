@@ -1,9 +1,10 @@
 'use client';
 
-import { ImagePlus } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PRODUCT_IMAGE_MAX_BYTES } from '@brewlite/contracts';
+import { FieldError } from './BilingualField';
 
 const TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
@@ -19,11 +20,14 @@ export function ImageUploader({
   choice,
   onChange,
   disabled = false,
+  uploading = false,
 }: Readonly<{
   currentUrl: string | null;
   choice: PhotoChoice;
   onChange: (next: PhotoChoice) => void;
   disabled?: boolean;
+  /** The save is sending the chosen file (frame 100:2304). */
+  uploading?: boolean;
 }>) {
   const { t } = useTranslation('admin');
   const input = useRef<HTMLInputElement>(null);
@@ -50,37 +54,89 @@ export function ImageUploader({
   };
 
   const shown = choice.kind === 'set' ? preview : choice.kind === 'clear' ? null : currentUrl;
-  const btn = 'btn btn-outline min-h-11';
+  const open = () => input.current?.click();
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap gap-4">
-        {(
-          [
-            ['photo.menuCard', 'aspect-square w-40'],
-            ['photo.productPage', 'aspect-[16/10] w-64'],
-          ] as const
-        ).map(([label, size]) => (
-          <figure key={label} className="flex flex-col gap-1">
-            <div
-              className={`bg-base-200 grid place-items-center overflow-hidden rounded-lg ${size}`}
-            >
-              {shown ? (
-                // A background, not an <img>: a blob: preview is not something next/image can optimise.
+    <div className="flex flex-col gap-2.5">
+      {shown ? (
+        // Frame 100:1600: both crops, the actions in a column beside them.
+        <div className="flex flex-wrap items-start gap-4">
+          {(
+            [
+              ['photo.menuCard', 'aspect-square w-40'],
+              ['photo.productPage', 'aspect-[16/10] w-64'],
+            ] as const
+          ).map(([label, size]) => (
+            <figure key={label} className="flex flex-col gap-1.5">
+              <div className={`bg-base-200 relative overflow-hidden rounded-[14px] ${size}`}>
+                {/* A background, not an <img>: a blob: preview is not something next/image can optimise. */}
                 <div
                   role="img"
-                  aria-label={choice.kind === 'set' ? t('photo.alt') : ''}
+                  aria-label={choice.kind === 'set' ? t('photo.alt') : t('photo.current')}
                   className="size-full bg-cover bg-center"
                   style={{ backgroundImage: `url("${shown}")` }}
                 />
-              ) : (
-                <ImagePlus aria-hidden className="text-base-content/50" size={32} />
-              )}
+                {uploading && <div aria-hidden className="bg-base-100/55 absolute inset-0" />}
+              </div>
+              <figcaption className="text-base-content/72 text-xs font-medium">
+                {t(label)}
+              </figcaption>
+            </figure>
+          ))}
+          {uploading ? (
+            // The upload runs inside the save; its progress is not reported, so the bar runs.
+            <div className="flex w-[150px] flex-col gap-2">
+              <p className="text-sm font-semibold">{t('photo.uploading')}</p>
+              <progress
+                className="progress progress-primary h-2"
+                aria-label={t('photo.uploading')}
+              />
             </div>
-            <figcaption className="text-base-content/70 text-xs">{t(label)}</figcaption>
-          </figure>
-        ))}
-      </div>
-      <p className="text-base-content/70 text-sm">{t('photo.formats')}</p>
+          ) : (
+            <div className="flex flex-col items-start gap-2">
+              <button
+                type="button"
+                className="btn btn-secondary min-h-11"
+                disabled={disabled}
+                onClick={open}
+              >
+                {t('photo.replace')}
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost min-h-11"
+                disabled={disabled}
+                onClick={() => {
+                  setError(null);
+                  onChange(choice.kind === 'set' ? { kind: 'unchanged' } : { kind: 'clear' });
+                }}
+              >
+                {choice.kind === 'set' ? t('action.cancel') : t('photo.remove')}
+              </button>
+            </div>
+          )}
+        </div>
+      ) : (
+        // Frame 100:1968: one dashed drop zone; a click opens the file picker.
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={open}
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault();
+            pick(e.dataTransfer.files[0]);
+          }}
+          className={`rounded-box flex h-40 flex-col items-center justify-center gap-2 border-2 border-dashed ${
+            error ? 'border-error' : 'border-base-300'
+          }`}
+        >
+          <Sparkles aria-hidden size={28} />
+          <span className="font-semibold">{t('photo.drop')}</span>
+          <span className="text-base-content/72 text-[13px] leading-[18px]">
+            {t('photo.formats')}
+          </span>
+        </button>
+      )}
       <input
         ref={input}
         type="file"
@@ -94,35 +150,12 @@ export function ImageUploader({
           e.target.value = '';
         }}
       />
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          className={btn}
-          disabled={disabled}
-          onClick={() => input.current?.click()}
-        >
-          {shown ? t('photo.replace') : t('photo.choose')}
-        </button>
-        {shown && (
-          <button
-            type="button"
-            className={`${btn} text-error`}
-            disabled={disabled}
-            onClick={() => {
-              setError(null);
-              onChange(choice.kind === 'set' ? { kind: 'unchanged' } : { kind: 'clear' });
-            }}
-          >
-            {choice.kind === 'set' ? t('action.cancel') : t('photo.remove')}
-          </button>
-        )}
-      </div>
-      {choice.kind === 'set' && <p className="text-sm">{t('photo.pending')}</p>}
+      {choice.kind === 'set' && !uploading && <p className="text-sm">{t('photo.pending')}</p>}
       {choice.kind === 'clear' && <p className="text-sm">{t('photo.removing')}</p>}
       {error && (
-        <p role="alert" className="text-error text-sm">
-          {error}
-        </p>
+        <div role="alert">
+          <FieldError>{error}</FieldError>
+        </div>
       )}
     </div>
   );

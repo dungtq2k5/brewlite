@@ -337,17 +337,35 @@ export async function holdServerActions(page: Page, path: string, only?: string)
 }
 
 /** Runs `docker compose exec -T <args>` from the repository root — the shared stack's containers. */
-function compose(...args: string[]) {
+function compose(...args: string[]): string {
   const docker = DOCKER;
   if (!docker)
     throw new Error('docker not found — these rows reach the stack through its containers');
-  execFileSync(docker, ['compose', 'exec', '-T', ...args], {
+  return execFileSync(docker, ['compose', 'exec', '-T', ...args], {
     cwd: new URL('../../../..', import.meta.url).pathname,
-    stdio: 'ignore',
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
   });
 }
-const ordering = (sql: string) =>
-  compose('postgres', 'psql', '-U', 'brewlite', '-d', 'brewlite_ordering', '-c', sql);
+
+/**
+ * One statement in a service's database, its rows as `psql -At` prints them — for what no API
+ * reaches: a frame's fixed dates and counts, and deleting what a row made (and only that).
+ */
+export const sql = (db: 'catalog' | 'identity' | 'ordering' | 'payment', statement: string) =>
+  compose(
+    'postgres',
+    'psql',
+    '-U',
+    'brewlite',
+    '-d',
+    `brewlite_${db}`,
+    '-v',
+    'ON_ERROR_STOP=1',
+    '-Atc',
+    statement,
+  ).trim();
+const ordering = (statement: string) => sql('ordering', statement);
 const orderIdOnly = (orderId: string) => {
   if (!/^[0-9a-f-]{36}$/.test(orderId)) throw new Error(`not an order id: ${orderId}`);
   return orderId;

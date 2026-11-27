@@ -25,7 +25,7 @@ async function asAdmin(page: Page) {
 
 async function create(page: Page, value: string) {
   await page.goto('/admin/promotions/new');
-  await page.getByLabel(/^Code/).fill(value);
+  await page.getByRole('textbox', { name: /^Code/ }).fill(value);
   await page.getByLabel('Percent', { exact: true }).fill('10');
   await page.getByRole('button', { name: 'Create promotion' }).click();
 }
@@ -50,7 +50,7 @@ test('create, taken, locked fields on edit, limits, switch off, delete and resto
 
   await page.getByRole('link', { name: value }).click();
   await expect(page.getByText(/^Locked — orders already used this discount/)).toBeVisible();
-  await expect(page.getByLabel(/^Code/)).toHaveCount(0);
+  await expect(page.getByRole('textbox', { name: /^Code/ })).toHaveCount(0);
 
   // Per customer starts at 1; empty it (unlimited), set a total, save.
   await page.getByLabel(/^Per customer/).fill('');

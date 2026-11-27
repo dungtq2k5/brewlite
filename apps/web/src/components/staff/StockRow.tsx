@@ -147,7 +147,7 @@ export function StockRow({ product }: Readonly<{ product: StaffProductResponseDt
                 value={draft}
                 onChange={(e) => setDraft(e.target.value.replace(/\D/g, ''))}
                 className={`input h-13 w-24 rounded-xl border-2 pl-3.5 text-xl leading-7 font-bold ${
-                  state.conflict ? 'border-error' : 'border-primary'
+                  state.conflict ? 'input-error' : 'border-primary'
                 }`}
                 ref={draftField}
               />

@@ -8,7 +8,6 @@ import { AdminTable, Td, Th } from '@/components/admin/AdminTable';
 import { FilterBar } from '@/components/admin/FilterBar';
 import { Pagination } from '@/components/admin/Pagination';
 import { RoleBadge, UserStatusBadge } from '@/components/admin/UserBadges';
-import { formatDay } from '@/i18n/format';
 import { getT } from '@/i18n/server';
 import {
   ADMIN_PAGE_SIZE,
@@ -19,6 +18,7 @@ import {
   type RawParams,
 } from '@/lib/admin/list-params';
 import { userStatus } from '@/lib/admin/user-status';
+import { formatOrderDate } from '@/lib/order-date';
 import { withRequestId } from '@/lib/with-request-id';
 import type { Metadata } from 'next';
 
@@ -76,7 +76,10 @@ export default async function UsersPage({
     <div className="flex flex-col gap-4">
       <div>
         <h1 className="text-3xl font-bold">{t('users.title')}</h1>
-        <p className="text-base-content/80">{t('users.count', { count: total })}</p>
+        {/* Every account in the database — a mask hook (the block is as wide as the page). */}
+        <p data-variable className="text-base-content/80">
+          {t('users.count', { count: total })}
+        </p>
       </div>
       <FilterBar
         current={current}
@@ -115,9 +118,14 @@ export default async function UsersPage({
         }}
       />
       {rows.length === 0 ? (
-        <div className="border-base-300 rounded-box border px-4 py-12 text-center">
-          <p className="text-lg font-semibold">{t('users.none')}</p>
-          <p>{t('users.noneHint')}</p>
+        <div className="border-base-300 rounded-box flex flex-col items-center gap-2.5 border border-dashed px-4 py-12 text-center">
+          <p className="text-[17px] leading-[26px] font-semibold">{t('users.none')}</p>
+          <p className="text-base-content/70 text-sm">{t('users.noneHint')}</p>
+          {Object.keys(current).some((k) => k !== 'page') && (
+            <Link href="/admin/users" className="btn btn-secondary min-h-11">
+              {t('list.clear')}
+            </Link>
+          )}
         </div>
       ) : (
         <>
@@ -137,11 +145,11 @@ export default async function UsersPage({
                   <Td>
                     <Link
                       href={`/admin/users/${u.id}`}
-                      className="font-semibold whitespace-nowrap underline"
+                      className="text-[15px] leading-[22px] font-semibold whitespace-nowrap hover:underline"
                     >
                       {u.fullName}
                     </Link>
-                    <span className="text-base-content/70 block max-w-64 text-sm break-all">
+                    <span className="text-base-content/70 block max-w-64 text-[13px] leading-[18px] break-all">
                       {u.email}
                     </span>
                   </Td>
@@ -155,7 +163,7 @@ export default async function UsersPage({
                     <UserStatusBadge status={userStatus(u, now)} />
                   </Td>
                   <Td className="text-sm whitespace-nowrap">
-                    {u.lastLoginAt ? formatDay(u.lastLoginAt, locale, true) : t('users.never')}
+                    {u.lastLoginAt ? formatOrderDate(u.lastLoginAt, locale) : t('users.never')}
                   </Td>
                 </tr>
               ))}

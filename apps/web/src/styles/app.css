@@ -24,6 +24,13 @@
   border-color: var(--color-primary);
   border-width: 2px;
 }
+/* A field in error keeps its error colour when focused — the border and the ring both stay red, as
+   the frames draw it (86:7218): the brown focus colour must not replace the error state. */
+:is(.input-error, .select-error, .textarea-error):is(:focus, :focus-visible, :focus-within) {
+  --input-color: var(--color-error); /* DaisyUI's own focus ring, for plain :focus */
+  outline-color: var(--color-error);
+  border-color: var(--color-error);
+}
 
 /* The installed app never shows the menu hero (architecture §4.7) — CSS, so it never paints there. */
 @media (display-mode: standalone) {

@@ -1,8 +1,8 @@
 'use client';
 
-import { Search } from 'lucide-react';
+import { ChevronDown, Search } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { type ComponentProps, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { hrefWith } from '@/lib/admin/list-params';
 
@@ -12,6 +12,67 @@ export interface FilterSelect {
   label: string;
   options: readonly { value: string; label: string }[];
   value: string;
+}
+
+/** The frames' filter controls (`96:920`), shared with the orders bar (a GET form, `105:5029`). */
+export const filterBar = 'flex flex-wrap items-center gap-2.5';
+/** A pill: *Deleted*, *Active only*, the orders' *Date*. `on` is gold (`98:1528`). */
+export const chip = (on = false) =>
+  `flex h-11 items-center gap-1.5 rounded-full border border-base-300 px-3.5 text-sm leading-5 ${
+    on ? 'bg-secondary font-semibold' : 'bg-base-100 font-medium'
+  }`;
+/** *Clear filters*: just before *Sort*, only when something is narrowed (`98:1293`). */
+export const clearFilters =
+  'text-primary flex h-11 items-center px-2.5 text-sm leading-5 font-semibold underline';
+
+/** The search box: 300 px, 12 px corners, a 50 % border and its icon. */
+export function SearchField({ label, ...input }: { label: string } & ComponentProps<'input'>) {
+  return (
+    <label className="relative">
+      <span className="sr-only">{label}</span>
+      <Search
+        aria-hidden
+        size={18}
+        className="pointer-events-none absolute top-1/2 left-3 z-10 -translate-y-1/2"
+      />
+      <input
+        type="search"
+        placeholder={label}
+        {...input}
+        className="input border-base-content/50 h-11 w-[300px] rounded-xl pl-10 text-[15px] leading-[22px]"
+      />
+    </label>
+  );
+}
+
+/**
+ * A real `<select>` drawn as the frames' chip with a chevron: a pill, gold with a primary border once
+ * something is `chosen` (`98:1293`); or `sort`, 12 px corners and a 30 % border, never gold.
+ */
+export function ChipSelect({
+  label,
+  chosen = false,
+  sort = false,
+  ...select
+}: { label: string; chosen?: boolean; sort?: boolean } & ComponentProps<'select'>) {
+  const look = sort
+    ? 'border-base-content/30 rounded-xl pr-[34px] pl-3 font-medium'
+    : `rounded-full pr-9 pl-3.5 ${
+        chosen
+          ? 'border-primary bg-secondary text-secondary-content font-semibold'
+          : 'border-base-300 bg-base-100 font-medium'
+      }`;
+  return (
+    <label className="relative">
+      <span className="sr-only">{label}</span>
+      <select {...select} className={`select h-11 w-auto bg-none text-sm leading-5 ${look}`} />
+      <ChevronDown
+        aria-hidden
+        size={16}
+        className={`pointer-events-none absolute top-1/2 -translate-y-1/2 ${sort ? 'right-3' : 'right-3.5'} ${chosen ? 'text-secondary-content' : ''}`}
+      />
+    </label>
+  );
 }
 
 /**
@@ -60,48 +121,36 @@ export function FilterBar({
   };
 
   const isDeleted = current.deleted === 'true';
+  // *Deleted* is another view, not a narrowing: the frame shows no *Clear filters* for it (`98:1528`).
   const filtered =
     Boolean(current.q) ||
-    isDeleted ||
     toggles.some((x) => x.on) ||
     selects.some((s) => s.value !== '') ||
     (sort ? sort.value !== (defaults.sort ?? sort.options[0]?.value) : false);
 
-  const chip = 'rounded-full border px-4 min-h-11 text-sm font-medium';
   return (
-    <div className="flex flex-wrap items-center gap-3">
+    <div className={filterBar}>
       {search && (
-        <label className="relative">
-          <span className="sr-only">{searchLabel ?? t('list.search')}</span>
-          <Search
-            aria-hidden
-            size={18}
-            className="pointer-events-none absolute top-1/2 left-3 z-10 -translate-y-1/2"
-          />
-          <input
-            type="search"
-            value={text}
-            placeholder={searchLabel ?? t('list.search')}
-            onChange={(e) => typeSearch(e.target.value)}
-            className="input min-h-11 w-64 rounded-full pl-10"
-          />
-        </label>
+        <SearchField
+          label={searchLabel ?? t('list.search')}
+          value={text}
+          onChange={(e) => typeSearch(e.target.value)}
+        />
       )}
       {selects.map((select) => (
-        <label key={select.key} className="relative">
-          <span className="sr-only">{select.label}</span>
-          <select
-            value={select.value}
-            onChange={(e) => go({ [select.key]: e.target.value })}
-            className="select min-h-11 rounded-full"
-          >
-            {select.options.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-        </label>
+        <ChipSelect
+          key={select.key}
+          label={select.label}
+          chosen={select.value !== ''}
+          value={select.value}
+          onChange={(e) => go({ [select.key]: e.target.value })}
+        >
+          {select.options.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </ChipSelect>
       ))}
       {toggles.map((toggle) => (
         <button
@@ -109,7 +158,7 @@ export function FilterBar({
           type="button"
           aria-pressed={toggle.on}
           onClick={() => go({ [toggle.key]: toggle.on ? undefined : 'true' })}
-          className={`${chip} ${toggle.on ? 'bg-neutral text-neutral-content border-neutral' : 'border-base-300'}`}
+          className={chip(toggle.on)}
         >
           {toggle.label}
         </button>
@@ -119,35 +168,30 @@ export function FilterBar({
           type="button"
           aria-pressed={isDeleted}
           onClick={() => go({ deleted: isDeleted ? undefined : 'true' })}
-          className={`${chip} ${isDeleted ? 'bg-neutral text-neutral-content border-neutral' : 'border-base-300'}`}
+          className={chip(isDeleted)}
         >
           {t('list.deleted')}
         </button>
       )}
+      <span aria-hidden className="flex-1" />
       {filtered && (
-        <button
-          type="button"
-          className="min-h-11 text-sm font-medium underline"
-          onClick={() => router.replace(path)}
-        >
+        <button type="button" className={clearFilters} onClick={() => router.replace(path)}>
           {t('list.clear')}
         </button>
       )}
       {sort && (
-        <label className="ml-auto">
-          <span className="sr-only">{t('list.sortLabel', { label: '' })}</span>
-          <select
-            value={sort.value}
-            onChange={(e) => go({ sort: e.target.value })}
-            className="select min-h-11 rounded-full"
-          >
-            {sort.options.map((o) => (
-              <option key={o.value} value={o.value}>
-                {t('list.sortLabel', { label: o.label })}
-              </option>
-            ))}
-          </select>
-        </label>
+        <ChipSelect
+          sort
+          label={t('list.sortLabel', { label: '' })}
+          value={sort.value}
+          onChange={(e) => go({ sort: e.target.value })}
+        >
+          {sort.options.map((o) => (
+            <option key={o.value} value={o.value}>
+              {t('list.sortLabel', { label: o.label })}
+            </option>
+          ))}
+        </ChipSelect>
       )}
     </div>
   );

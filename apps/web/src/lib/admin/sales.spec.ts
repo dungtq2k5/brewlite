@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { averageOrder, barShares, bestDay, totals } from './sales';
+import { averageOrder, axisTicks, barShares, bestDay, totals } from './sales';
 
 const days = [
   { day: '2026-11-01', orders: 2, revenueVnd: 100_000 },
@@ -21,5 +21,12 @@ describe('sales', () => {
     expect(totals(days)).toEqual({ orders: 12, revenueVnd: 600_000 });
     expect(barShares(days)).toEqual([0.4, 0, 1, 1]);
     expect(barShares([{ day: 'x', orders: 0, revenueVnd: 0 }])).toEqual([0]);
+  });
+  it('names the first, last and every 7th day on the axis (the middle for two weeks or less)', () => {
+    expect(axisTicks(31)).toEqual([0, 7, 14, 21, 30]);
+    expect(axisTicks(30)).toEqual([0, 7, 14, 21, 29]);
+    expect(axisTicks(7)).toEqual([0, 3, 6]);
+    expect(axisTicks(1)).toEqual([0]);
+    expect(axisTicks(0)).toEqual([]);
   });
 });

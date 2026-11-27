@@ -90,9 +90,13 @@ export function UserAccess({
     act(() => lockUser(user.id, { reason: reason.trim(), ...(lockedUntil && { lockedUntil }) }));
   };
 
-  const row =
-    'border-base-300 flex flex-wrap items-center justify-between gap-3 border-t py-4 first:border-t-0';
-  const btn = 'btn btn-outline min-h-11';
+  // `104:4245`: each row 8 px top and bottom, a hairline after it; beige actions, a red
+  // *Deactivate…*, brown *Unlock* / *Restore account*; disabled ones on the hairline colour.
+  const row = 'flex flex-wrap items-center justify-between gap-4 py-2';
+  const rule = <hr className="border-base-300" />;
+  const btn = 'btn min-h-11 disabled:bg-base-300 disabled:text-base-content/50';
+  const quiet = `${btn} btn-secondary`;
+  const strong = `${btn} btn-primary`;
   const why = isSelf
     ? t('users.access.own')
     : deactivated
@@ -103,25 +107,27 @@ export function UserAccess({
   return (
     <section
       aria-labelledby="access-title"
-      className="border-base-300 bg-base-100 rounded-box border p-6"
+      className="border-base-300 bg-base-100 rounded-box flex flex-col gap-3.5 border p-6"
     >
-      <h2 id="access-title" className="text-xl font-semibold">
-        {t('users.access.title')}
-      </h2>
-      {why && (
-        <p id={reasonId} className="text-base-content/70 mt-1 text-sm">
-          {why}
-        </p>
-      )}
+      <div className="flex flex-col gap-0.5">
+        <h2 id="access-title" className="text-xl font-bold">
+          {t('users.access.title')}
+        </h2>
+        {why && (
+          <p id={reasonId} className="text-base-content/72 text-sm">
+            {why}
+          </p>
+        )}
+      </div>
 
       <div className={row}>
-        <div className="max-w-xl">
-          <h3 className="font-semibold">{t('users.access.role')}</h3>
-          <p className="text-base-content/70 text-sm">{t('users.access.roleBody')}</p>
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <h3 className="text-base font-semibold">{t('users.access.role')}</h3>
+          <p className="text-base-content/72 text-sm">{t('users.access.roleBody')}</p>
         </div>
         <button
           type="button"
-          className={btn}
+          className={quiet}
           disabled={blocked}
           aria-describedby={describedBy}
           onClick={() => open('role')}
@@ -129,13 +135,14 @@ export function UserAccess({
           {t('users.access.changeRole')}
         </button>
       </div>
+      {rule}
 
       <div className={row}>
-        <div className="max-w-xl">
-          <h3 className="font-semibold">{t('users.access.lock')}</h3>
-          <p className="text-base-content/70 text-sm">{t('users.access.lockBody')}</p>
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <h3 className="text-base font-semibold">{t('users.access.lock')}</h3>
+          <p className="text-base-content/72 text-sm">{t('users.access.lockBody')}</p>
           {locked && (
-            <div className="bg-warning/15 rounded-box mt-3 px-4 py-3 text-sm">
+            <div className="bg-warning text-warning-content mt-0.5 flex flex-col gap-0.5 self-start rounded-[10px] px-3 py-2 text-[13px] leading-[18px]">
               <p className="font-semibold">
                 {t('users.access.lockedBlock', { reason: user.lockReason ?? '' })}
               </p>
@@ -153,7 +160,7 @@ export function UserAccess({
           {locked && (
             <button
               type="button"
-              className={btn}
+              className={strong}
               disabled={blocked}
               aria-describedby={describedBy}
               onClick={() => act(() => unlockUser(user.id))}
@@ -163,7 +170,7 @@ export function UserAccess({
           )}
           <button
             type="button"
-            className={btn}
+            className={quiet}
             disabled={blocked}
             aria-describedby={describedBy}
             onClick={() => open('lock')}
@@ -172,16 +179,17 @@ export function UserAccess({
           </button>
         </div>
       </div>
+      {rule}
 
       <div className={row}>
-        <div className="max-w-xl">
-          <h3 className="font-semibold">{t('users.access.deactivate')}</h3>
-          <p className="text-base-content/70 text-sm">{t('users.access.deactivateBody')}</p>
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <h3 className="text-base font-semibold">{t('users.access.deactivate')}</h3>
+          <p className="text-base-content/72 text-sm">{t('users.access.deactivateBody')}</p>
         </div>
         {deactivated ? (
           <button
             type="button"
-            className={btn}
+            className={strong}
             disabled={isSelf}
             onClick={() => act(() => restoreUser(user.id))}
           >
@@ -199,6 +207,7 @@ export function UserAccess({
           </button>
         )}
       </div>
+      {rule}
       {error && !dialog && (
         <p role="alert" className="text-error text-sm">
           {error}
@@ -214,6 +223,7 @@ export function UserAccess({
           pending={pending}
           error={error}
           onConfirm={() => act(() => changeRole(user.id, { role }))}
+          keepLabel={t('action.cancel')}
           onClose={() => setDialog(null)}
         >
           <label className="flex flex-col gap-1">
@@ -241,6 +251,7 @@ export function UserAccess({
           pending={pending}
           error={error}
           onConfirm={submitLock}
+          keepLabel={t('action.cancel')}
           onClose={() => setDialog(null)}
         >
           <label className="flex flex-col gap-1">
@@ -256,20 +267,24 @@ export function UserAccess({
               rows={3}
               aria-invalid={fieldErrors.reason ? true : undefined}
               onChange={(e) => setReason(e.target.value)}
-              className={`textarea w-full ${fieldErrors.reason ? 'border-error' : ''}`}
+              className={`textarea w-full ${fieldErrors.reason ? 'textarea-error' : ''}`}
             />
             {fieldErrors.reason && <span className="text-error text-sm">{fieldErrors.reason}</span>}
           </label>
           <label className="flex flex-col gap-1">
-            <span className="font-medium">{t('users.lockDialog.until')}</span>
+            <span className="font-medium">
+              {t('users.lockDialog.until')}{' '}
+              <span className="text-base-content/70 text-sm font-normal">
+                {t('users.lockDialog.untilHint')}
+              </span>
+            </span>
             <input
               type="date"
               value={until}
               aria-invalid={fieldErrors.until ? true : undefined}
               onChange={(e) => setUntil(e.target.value)}
-              className={`input w-52 ${fieldErrors.until ? 'border-error' : ''}`}
+              className={`input w-full ${fieldErrors.until ? 'input-error' : ''}`}
             />
-            <span className="text-base-content/70 text-sm">{t('users.lockDialog.untilHint')}</span>
             {fieldErrors.until && <span className="text-error text-sm">{fieldErrors.until}</span>}
           </label>
         </AdminConfirmDialog>
@@ -283,6 +298,7 @@ export function UserAccess({
           pending={pending}
           error={error}
           onConfirm={() => act(() => deactivateUser(user.id))}
+          keepLabel={t('action.cancel')}
           onClose={() => setDialog(null)}
         />
       )}
