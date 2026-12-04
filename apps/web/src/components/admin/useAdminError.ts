@@ -14,7 +14,9 @@ export function useAdminError() {
   return (code: string, details?: unknown): string => {
     const d = (details ?? {}) as { locale?: string; status?: string; usedCount?: number };
     if (code.endsWith('_NAME_TAKEN') && i18n.exists(`admin:error.${code}`)) {
-      return t(`error.${code}`, { language: t(`bilingual.${d.locale === 'vi' ? 'vi' : 'en'}`) });
+      return t(`error.${code}`, {
+        language: t(`bilingual.inSentence.${d.locale === 'vi' ? 'vi' : 'en'}`),
+      });
     }
     if (
       code === 'INVALID_STATE' &&

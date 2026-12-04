@@ -27,6 +27,7 @@ import {
   fakeProvider,
   FRAME_NOTE,
   holdServerActions,
+  notSeeded,
   payFake,
   placeOrder,
   sql,
@@ -106,9 +107,9 @@ const INSERTED_CODES = ['NOV50K', 'TET2026', 'RAINYDAY', 'STAFFPICK'];
 function purgeCatalog() {
   sql(
     'catalog',
-    `delete from products where name_en in (${list(CATALOG.products)});
-     delete from toppings where name_en in (${list(CATALOG.toppings)});
-     delete from categories c where name_en in (${list(CATALOG.categories)})
+    `delete from products where name_en in (${list(CATALOG.products)}) and ${notSeeded()};
+     delete from toppings where name_en in (${list(CATALOG.toppings)}) and ${notSeeded()};
+     delete from categories c where name_en in (${list(CATALOG.categories)}) and ${notSeeded()}
        and not exists (select 1 from products p where p.category_id = c.id);`,
   );
 }
@@ -426,7 +427,7 @@ test('admin-categories-name-taken', async ({ page }) => {
     await dialog.getByLabel('Tiếng Việt').fill('Trà sữa');
     await dialog.getByRole('button', { name: 'Save' }).click();
     await expect(
-      dialog.getByText('Another category already uses this Tiếng Việt name.'),
+      dialog.getByText('Another category already uses this Vietnamese name.'),
     ).toBeVisible();
     await look(page, 'admin-categories-name-taken');
   });
@@ -485,18 +486,25 @@ const seededId = async (name: string) =>
   (await staffProducts()).find((p) => p.name.en === name)!.id;
 
 test('admin-products', async ({ page }) => {
-  // The frame's photos on *Iced milk coffee* and *Salted cream coffee*. (Its *Cold brew* counted
-  // to 0 is on the second page of the seed's menu order, so it is not drawn.)
+  // The frame's photos on *Iced milk coffee* and *Salted cream coffee*, and its *Cold brew*
+  // counted to 0 — menu order is the category's, then the product's, so Coffee comes first.
   const milkCoffee = await seededId('Iced milk coffee');
   const saltedCream = await seededId('Salted cream coffee');
-  await withPhoto(milkCoffee, PHOTO, () =>
-    withPhoto(saltedCream, PHOTO, async () => {
-      await asAdmin(page);
-      await page.goto('/admin/products');
-      await expect(page.getByText('30 products · 5 categories')).toBeVisible();
-      await look(page, 'admin-products');
-    }),
-  );
+  const coldBrew = (await staffProducts()).find((p) => p.name.en === 'Cold brew')!;
+  await setStock(coldBrew.id, 0);
+  try {
+    await withPhoto(milkCoffee, PHOTO, () =>
+      withPhoto(saltedCream, PHOTO, async () => {
+        await asAdmin(page);
+        await page.goto('/admin/products');
+        await expect(page.getByText('30 products · 5 categories')).toBeVisible();
+        await expect(page.getByRole('row').nth(10)).toContainText('Cold brew');
+        await look(page, 'admin-products');
+      }),
+    );
+  } finally {
+    await restoreProduct(coldBrew);
+  }
 });
 
 test('admin-products-filtered', async ({ page }) => {
@@ -534,9 +542,13 @@ test('admin-products-deleted', async ({ page }) => {
     await admin(`/admin/categories/${seasonal.id}`, 'DELETE');
     await asAdmin(page);
     await page.goto('/admin/products?deleted=true');
-    // The frame restores from the list; the build restores on the product's page (the editor's
-    // *deleted* row), so the list draws without the refusal.
-    await expect(page.getByRole('row', { name: /Seasonal peach tea/ })).toBeVisible();
+    // The frame's refusal: *Seasonal peach tea* restored from the list while its category is deleted.
+    await page.getByRole('button', { name: 'Restore Seasonal peach tea' }).click();
+    await expect(
+      page.getByText('Can’t restore “Seasonal peach tea” — its category (Seasonal) is deleted.', {
+        exact: false,
+      }),
+    ).toBeVisible();
     await look(page, 'admin-products-deleted');
   } finally {
     purgeCatalog();
@@ -769,9 +781,8 @@ test('admin-product-editor-upload-refused', async ({ page }) => {
 });
 
 test('admin-product-editor-field-errors', async ({ page }) => {
-  // The frame's three — a taken name, the Vietnamese description emptied, no size. A taken name
-  // is the API's answer, and the editor sends nothing while its own checks fail, so the build
-  // shows the two it checks itself.
+  // The editor's own checks: the Vietnamese description emptied, no size (a taken name is the
+  // API's answer — its own row, below).
   await withEditorProduct(async (product) => {
     await asAdmin(page);
     await openEditor(page, product);
@@ -782,6 +793,47 @@ test('admin-product-editor-field-errors', async ({ page }) => {
     await page.getByRole('button', { name: 'Save changes' }).click();
     await expect(page.getByRole('alert').filter({ hasText: /to fix/ })).toBeFocused();
     await look(page, 'admin-product-editor-field-errors');
+  });
+});
+
+test('admin-product-editor-name-taken', async ({ page }) => {
+  // The name typed is one another product has. The editor sends only what changed, so the frame's
+  // own-name-refused state cannot happen: the seeded product is renamed aside (*… (old)*, its title
+  // here), a stand-in takes *Brown sugar milk tea*, and the row types that name. The stand-in goes
+  // by its id; the seeded name comes back.
+  await withEditorProduct(async (product) => {
+    const seed = await admin<{ name: { en: string; vi: string } }>(`/admin/products/${product.id}`);
+    let standIn: string | undefined;
+    try {
+      await admin(`/admin/products/${product.id}`, 'PATCH', {
+        name: { en: `${seed.name.en} (old)`, vi: seed.name.vi },
+      });
+      standIn = (
+        await admin('/admin/products', 'POST', {
+          categoryId: product.categoryId,
+          name: { en: seed.name.en, vi: 'e2e-stand-in' },
+          basePriceVnd: 45_000,
+          sizes: [{ size: 'M', priceDeltaVnd: 0 }],
+          toppingIds: [],
+        })
+      ).id;
+      await asAdmin(page);
+      await page.goto(`/admin/products/${product.id}`);
+      await expect(
+        page.getByRole('heading', { level: 1, name: `${seed.name.en} (old)` }),
+      ).toBeVisible();
+      await page.getByRole('group', { name: /^Name/ }).getByLabel('English').fill(seed.name.en);
+      await page.getByLabel('Base price (₫)').fill('45000');
+      await page.getByRole('checkbox', { name: 'S', exact: true }).uncheck();
+      await page.getByRole('button', { name: 'Save changes' }).click();
+      await expect(page.getByText('Another product already uses this English name.')).toBeVisible();
+      await expect(page.getByRole('alert').filter({ hasText: /1 thing to fix/ })).toBeFocused();
+      await look(page, 'admin-product-editor-name-taken');
+    } finally {
+      if (standIn)
+        sql('catalog', `delete from products where id = ${quote(standIn)} and ${notSeeded()}`);
+      await admin(`/admin/products/${product.id}`, 'PATCH', { name: seed.name });
+    }
   });
 });
 
@@ -1020,12 +1072,22 @@ test('admin-promotions-create', async ({ page }) => {
 });
 
 test('admin-promotions-create-errors', async ({ page }) => {
-  // The frame's three — a taken code, 150 %, an end before the start. The code is checked by the
-  // API, and the form sends nothing while its own checks fail, so the build shows the other two.
+  // The form's own checks: 150 %, an end before the start (a taken code is the API's answer — its
+  // own row, below).
   await fillSummer15(page, { percent: '150', ends: '2026-05-31T23:59' });
   await page.getByRole('button', { name: 'Create promotion' }).click();
   await expect(page.getByText('End after the start.', { exact: false })).toBeVisible();
   await look(page, 'admin-promotions-create-errors');
+});
+
+test('admin-promotions-code-taken', async ({ page }) => {
+  // A valid form whose code the seed already has: the API refuses it.
+  await fillSummer15(page);
+  await page.getByRole('button', { name: 'Create promotion' }).click();
+  await expect(
+    page.getByText('This code is already taken (deleted codes count too).', { exact: false }),
+  ).toBeVisible();
+  await look(page, 'admin-promotions-code-taken');
 });
 
 test('admin-promotions-edit', async ({ page }) => {
@@ -1033,7 +1095,7 @@ test('admin-promotions-edit', async ({ page }) => {
     await asAdmin(page);
     await page.goto(`/admin/promotions/${id}`);
     await page.getByLabel(/^Total uses/).fill('30');
-    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await page.getByRole('button', { name: 'Save changes' }).click();
     await expect(
       page.getByText('37 have already been used — the cap can’t be lower.', { exact: false }),
     ).toBeVisible();
@@ -1137,7 +1199,7 @@ test('admin-user-yourself', async ({ page }) => {
 
 test('admin-user-locked-until', async ({ page }) => {
   await customerPage(page, BAO);
-  await expect(page.getByText(`Locked — ${LOCK_REASON}`)).toBeVisible();
+  await expect(page.getByText(`Reason (admins only): ${LOCK_REASON}`)).toBeVisible();
   await look(page, 'admin-user-locked-until');
 });
 
@@ -1192,7 +1254,7 @@ test('admin-user-last-admin', async ({ page }) => {
     await expect(page.getByRole('heading', { name: 'Access' })).toBeVisible();
     await other.demote();
     await page.getByRole('button', { name: 'Change role…' }).click();
-    await page.getByRole('dialog').getByRole('combobox').selectOption('CUSTOMER');
+    await page.getByRole('dialog').getByRole('radio', { name: 'Customer' }).check();
     await page.getByRole('dialog').getByRole('button', { name: 'Change role' }).click();
     await expect(
       page.getByText(

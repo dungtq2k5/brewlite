@@ -7,6 +7,7 @@ import {
 import { AdminTable, Td, Th } from '@/components/admin/AdminTable';
 import { FilterBar } from '@/components/admin/FilterBar';
 import { PageHeader } from '@/components/admin/PageHeader';
+import { ProductRestoreArea, ProductRestoreButton } from '@/components/admin/ProductRestore';
 import { Pill, rowAction } from '@/components/admin/Pill';
 import { Pagination } from '@/components/admin/Pagination';
 import { TableState } from '@/components/admin/TableState';
@@ -119,7 +120,7 @@ export default async function ProductsPage({
           }
         />
       ) : (
-        <>
+        <ProductRestoreArea>
           <AdminTable caption={t('product.title')} rows="fit">
             <thead>
               <tr>
@@ -130,7 +131,9 @@ export default async function ProductsPage({
                 <Th className="w-[122px] text-right">{t('product.cols.price')}</Th>
                 <Th className="w-[202px]">{t('product.cols.sees')}</Th>
                 <Th className="w-[92px]">
-                  <span className="sr-only">{t('action.edit')}</span>
+                  <span className="sr-only">
+                    {deleted ? t('action.restore') : t('action.edit')}
+                  </span>
                 </Th>
               </tr>
             </thead>
@@ -184,12 +187,21 @@ export default async function ProductsPage({
                       )}
                     </Td>
                     <Td className="text-right whitespace-nowrap">
-                      <Link
-                        href={`/admin/products/${p.id}`}
-                        className={`${rowAction} text-primary inline-flex items-center`}
-                      >
-                        {t('action.edit')}
-                      </Link>
+                      {/* Frame 98:1528: a deleted row restores from the list. */}
+                      {deleted ? (
+                        <ProductRestoreButton
+                          id={p.id}
+                          name={name}
+                          category={localized(p.categoryName, locale)}
+                        />
+                      ) : (
+                        <Link
+                          href={`/admin/products/${p.id}`}
+                          className={`${rowAction} text-primary inline-flex items-center`}
+                        >
+                          {t('action.edit')}
+                        </Link>
+                      )}
                     </Td>
                   </tr>
                 );
@@ -203,7 +215,7 @@ export default async function ProductsPage({
             pageSize={ADMIN_PAGE_SIZE}
             total={total}
           />
-        </>
+        </ProductRestoreArea>
       )}
     </div>
   );

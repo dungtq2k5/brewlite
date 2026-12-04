@@ -55,10 +55,10 @@ test('create, taken, locked fields on edit, limits, switch off, delete and resto
   // Per customer starts at 1; empty it (unlimited), set a total, save.
   await page.getByLabel(/^Per customer/).fill('');
   await page.getByLabel(/^Total uses/).fill('5');
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('button', { name: 'Save changes' }).click();
   await expect(page.getByText('Promotion saved')).toBeVisible();
   await page.getByLabel(/^Active/).uncheck();
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('button', { name: 'Save changes' }).click();
   await expect(page.getByText('Promotion saved')).toBeVisible();
 
   await page.goto('/admin/promotions');
@@ -112,6 +112,6 @@ test('a cap below the uses already made is refused with the count', async ({ pag
   await asAdmin(page);
   await page.goto(`/admin/promotions/${made.body.data.id}`);
   await page.getByLabel(/^Total uses/).fill('1');
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('button', { name: 'Save changes' }).click();
   await expect(page.getByText(/have already been used — the cap can’t be lower/)).toBeVisible();
 });

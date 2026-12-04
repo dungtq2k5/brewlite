@@ -103,7 +103,7 @@
       "warning_other": "Còn {{count}} phút — đơn được giữ đến lúc đó",
       "passed": "Hết giờ",
       "announce": "Còn {{count}} phút để thanh toán đơn này.",
-      "releasing": "Đơn này sẽ bị huỷ và không còn giữ món cho bạn."
+      "releasing": "Đơn này sẽ bị hủy và không còn giữ món cho bạn."
     },
     "pay": {
       "title": "Thanh toán {{amount}}",
@@ -126,7 +126,7 @@
       "notPayable": {
         "body": "Đơn chưa được thanh toán kịp nên đã bị hủy. Chưa có gì bị trừ — giỏ hàng vẫn còn.",
         "action": "Về giỏ hàng",
-        "bodyPending": "Đơn chưa được thanh toán kịp nên sẽ bị huỷ. Chưa có gì bị trừ — giỏ hàng vẫn còn."
+        "bodyPending": "Đơn chưa được thanh toán kịp nên sẽ bị hủy. Chưa có gì bị trừ — giỏ hàng vẫn còn."
       },
       "noStripeKey": "Thiết bị này chưa thiết lập thanh toán bằng thẻ."
     },

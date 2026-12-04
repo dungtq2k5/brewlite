@@ -53,19 +53,52 @@ import { useAdminError } from './useAdminError';
 type Product = AdminProductResponseDto;
 const SIZES = ['S', 'M', 'L'] as const;
 
-const toForm = (p: Product | undefined, sortOrder: number, categoryId: string): ProductForm => ({
-  categoryId: p?.categoryId ?? categoryId,
+/** A new product starts with no category and no price (frame 100:1968): both required. */
+const toForm = (p: Product | undefined, sortOrder: number): ProductForm => ({
+  categoryId: p?.categoryId ?? '',
   name: { en: p?.name.en ?? '', vi: p?.name.vi ?? '' },
   description: { en: p?.description?.en ?? '', vi: p?.description?.vi ?? '' },
-  basePriceVnd: p?.basePriceVnd ?? 0,
+  basePriceVnd: p?.basePriceVnd ?? EMPTY,
   sortOrder: p?.sortOrder ?? sortOrder,
   sizes: p ? p.sizes.map((s) => ({ size: s.size, priceDeltaVnd: s.priceDeltaVnd })) : [],
   toppingIds: p?.toppingIds ?? [],
   photo: { kind: 'unchanged' },
 });
 
+/** An emptied price field: no number yet, so it fails `isMoney` and the field shows blank. */
+const EMPTY = Number.NaN;
 const isMoney = (n: number) => Number.isInteger(n) && n >= 0 && n <= MAX_PRICE_VND;
 const digits = (v: string) => (v === '' ? 0 : Number(v.replace(/\D/g, '')));
+const price = (v: string) => (v.replace(/\D/g, '') === '' ? EMPTY : digits(v));
+
+/**
+ * A size's price change (frame 100:1968): grouped (*6,000*) while it is not focused, the raw
+ * digits while typing. The value stays a number.
+ */
+function GroupedInput({
+  value,
+  locale,
+  onChange,
+  ...rest
+}: Readonly<
+  { value: number; locale: Locale; onChange: (value: number) => void } & Omit<
+    React.InputHTMLAttributes<HTMLInputElement>,
+    'value' | 'onChange'
+  >
+>) {
+  const [focused, setFocused] = useState(false);
+  const shown = focused ? String(value) : value.toLocaleString(locale === 'vi' ? 'vi-VN' : 'en-US');
+  return (
+    <input
+      {...rest}
+      inputMode="numeric"
+      value={shown}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
+      onChange={(e) => onChange(digits(e.target.value))}
+    />
+  );
+}
 
 /** Frame 100:1600's section: 24 px in, a 20 px title over a 14 px hint, 14 px between parts. */
 function Card({
@@ -136,9 +169,7 @@ export function ProductEditor({
   const mode = product ? 'existing' : 'new';
   const deleted = Boolean(product?.deletedAt);
 
-  const [initial, setInitial] = useState(() =>
-    toForm(product, nextSortOrder, categories[0]?.id ?? ''),
-  );
+  const [initial, setInitial] = useState(() => toForm(product, nextSortOrder));
   const [form, setForm] = useState(initial);
   const [photo, setPhoto] = useState<PhotoChoice>({ kind: 'unchanged' });
   const [imageUrl, setImageUrl] = useState(product?.imageUrl ?? null);
@@ -189,8 +220,9 @@ export function ProductEditor({
       max: PRODUCT_DESCRIPTION_MAX_LENGTH,
     });
     const errors: Record<string, string> = {};
-    if (!form.categoryId) errors.category = t('error.RESOURCE_REFERENCE_INVALID.category');
-    if (!isMoney(form.basePriceVnd)) errors.price = t('editor.priceInvalid');
+    if (!form.categoryId) errors.category = t('editor.categoryRequired');
+    if (Number.isNaN(form.basePriceVnd)) errors.price = t('editor.priceRequired');
+    else if (!isMoney(form.basePriceVnd)) errors.price = t('editor.priceInvalid');
     if (!Number.isInteger(form.sortOrder) || form.sortOrder < 0)
       errors.sort = t('editor.sortInvalid');
     if (form.sizes.length === 0) errors.sizes = t('editor.needOneSize');
@@ -204,7 +236,11 @@ export function ProductEditor({
     if (count > 0) requestAnimationFrame(() => summary.current?.focus());
     return count === 0;
   };
-  const problems = issues.name.length + issues.description.length + Object.keys(fieldErrors).length;
+  const problems =
+    issues.name.length +
+    issues.description.length +
+    Object.keys(fieldErrors).length +
+    Object.keys(serverErrors).length;
 
   /** Names the toppings the API rejected: re-lists them and picks the selected ids no longer live. */
   const nameDeletedToppings = async (): Promise<string> => {
@@ -235,8 +271,9 @@ export function ProductEditor({
     const failures: Partial<Record<Section, string>> = {};
     const done: Section[] = [];
     let latest = initial;
+    let fieldRefused = false;
 
-    const results = await runSteps<string>(steps, async (step) => {
+    const results = await runSteps<string | null>(steps, async (step) => {
       const target = id ?? '';
       const res =
         step.call === 'create'
@@ -258,9 +295,11 @@ export function ProductEditor({
       }
       const details = res.details as { field?: string; locale?: string } | undefined;
       if (res.code === 'PRODUCT_NAME_TAKEN') {
+        // A field's error, as the editor's own checks show theirs (`185:6674`): under the name,
+        // counted in the summary, the section left unsaved — no section failure.
         const language = details?.locale === 'vi' ? 'vi' : 'en';
         setServerErrors({ [language]: message(res.code, res.details) });
-        return { ok: false, error: message(res.code, res.details) };
+        return { ok: false, error: null };
       }
       if (res.code === 'RESOURCE_REFERENCE_INVALID') {
         if (step.section === 'toppings' || details?.field === 'toppingIds') {
@@ -278,7 +317,8 @@ export function ProductEditor({
       if (r.ok) {
         done.push(r.section);
         latest = settle(latest, current, r.section);
-      } else failures[r.section] = r.error;
+      } else if (r.error === null) fieldRefused = true;
+      else failures[r.section] = r.error;
     }
     const failed = Object.keys(failures) as Section[];
 
@@ -289,6 +329,12 @@ export function ProductEditor({
       return router.replace(`/admin/products/${id}${query}`);
     }
     setInitial(latest);
+    if (fieldRefused && failed.length === 0) {
+      if (done.includes('photo')) setPhoto({ kind: 'unchanged' });
+      setSectionErrors({});
+      setBar(null); // back to *Unsaved changes in …* for what is left
+      return requestAnimationFrame(() => summary.current?.focus());
+    }
     if (failed.length === 0) {
       if (photo.kind !== 'unchanged') setPhoto({ kind: 'unchanged' });
       setSectionErrors({});
@@ -405,10 +451,16 @@ export function ProductEditor({
             <span className={label}>{t('editor.category')}</span>
             <select
               value={form.categoryId}
+              required
               aria-invalid={fieldErrors.category ? true : undefined}
               onChange={(e) => patch({ categoryId: e.target.value })}
-              className={`select w-75 text-[15px] ${fieldErrors.category ? 'select-error' : ''}`}
+              className={`select w-75 text-[15px] ${fieldErrors.category ? 'select-error' : ''} ${form.categoryId ? '' : 'text-base-content/72'}`}
             >
+              {!form.categoryId && (
+                <option value="" disabled>
+                  {t('editor.chooseCategory')}
+                </option>
+              )}
               {cats.map((c) => (
                 <option key={c.id} value={c.id}>
                   {localized(c.name, locale)}
@@ -458,18 +510,22 @@ export function ProductEditor({
               <span className={label}>{t('editor.basePrice')}</span>
               <input
                 inputMode="numeric"
-                value={String(form.basePriceVnd)}
+                required
+                value={Number.isNaN(form.basePriceVnd) ? '' : String(form.basePriceVnd)}
+                placeholder={mode === 'new' ? t('editor.placeholder.price') : undefined}
                 aria-invalid={fieldErrors.price ? true : undefined}
-                onChange={(e) => patch({ basePriceVnd: digits(e.target.value) })}
+                onChange={(e) => patch({ basePriceVnd: price(e.target.value) })}
                 className={`input w-55 text-[15px] ${fieldErrors.price ? 'input-error' : ''}`}
               />
               {fieldErrors.price ? (
                 <FieldError>{fieldErrors.price}</FieldError>
               ) : (
-                <span className={hintText}>
-                  {t('editor.shownAs', { price: formatVnd(form.basePriceVnd, locale) })} ·{' '}
-                  {t('editor.priceNote')}
-                </span>
+                isMoney(form.basePriceVnd) && (
+                  <span className={hintText}>
+                    {t('editor.shownAs', { price: formatVnd(form.basePriceVnd, locale) })} ·{' '}
+                    {t('editor.priceNote')}
+                  </span>
+                )
               )}
             </label>
             <label className="flex flex-col gap-1.5">
@@ -518,12 +574,12 @@ export function ProductEditor({
                     <span aria-hidden className="text-base-content/72 font-medium">
                       {'+ ₫' /* the frame's sign and currency, not words */}
                     </span>
-                    <input
-                      inputMode="numeric"
+                    <GroupedInput
                       aria-label={`${t('editor.change')} ${size}`}
-                      value={String(row?.priceDeltaVnd ?? 0)}
+                      value={row?.priceDeltaVnd ?? 0}
+                      locale={locale}
                       disabled={!row}
-                      onChange={(e) => setDelta(size, digits(e.target.value))}
+                      onChange={(value) => setDelta(size, value)}
                       className="input w-30 text-[15px] disabled:opacity-50"
                     />
                   </div>
@@ -545,7 +601,9 @@ export function ProductEditor({
           </div>
           {fieldErrors.sizes && <FieldError>{fieldErrors.sizes}</FieldError>}
           <p className={hintText}>
-            {t('editor.sizesNote', { base: formatVnd(form.basePriceVnd, locale) })}
+            {t('editor.sizesNote', {
+              base: isMoney(form.basePriceVnd) ? formatVnd(form.basePriceVnd, locale) : '—',
+            })}
           </p>
         </Card>
 
@@ -646,7 +704,7 @@ export function ProductEditor({
                 setLeaveDelete(true);
               }}
             >
-              {t('action.delete')}
+              {t('editor.danger')}
             </button>
           )}
         </Card>
@@ -661,6 +719,7 @@ export function ProductEditor({
           onSave={() => void save()}
           onDiscard={discard}
           onRetry={(section) => void save(section)}
+          create={mode === 'new'}
         />
       )}
 
@@ -686,7 +745,7 @@ function isNewTouched(form: ProductForm, photo: PhotoChoice): boolean {
     form.name.vi !== '' ||
     form.description.en !== '' ||
     form.description.vi !== '' ||
-    form.basePriceVnd !== 0 ||
+    !Number.isNaN(form.basePriceVnd) ||
     form.sizes.length > 0 ||
     form.toppingIds.length > 0 ||
     photo.kind !== 'unchanged'

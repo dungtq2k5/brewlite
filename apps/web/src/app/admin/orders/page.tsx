@@ -98,7 +98,9 @@ export default async function OrdersPage({
       <div>
         <h1 className="text-3xl font-bold">{t('orders.title')}</h1>
         <p className="text-base-content/72 text-sm leading-5">
-          {t('orders.count', { count: total })} · {t('orders.vnTime')}
+          {total === 0
+            ? t('orders.noneCount')
+            : `${t('orders.count', { count: total })} · ${t('orders.vnTime')}`}
         </p>
       </div>
       {userId && (

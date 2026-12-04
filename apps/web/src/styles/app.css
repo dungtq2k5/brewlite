@@ -11,6 +11,12 @@
 .textarea {
   --input-color: color-mix(in oklab, var(--color-base-content) 50%, transparent);
 }
+/* …but a field in error is red, focused or not — the rule above would otherwise grey it too. */
+.input-error,
+.select-error,
+.textarea-error {
+  --input-color: var(--color-error);
+}
 
 /* D01 §12.2: a 3 px ring outside the control, :focus-visible only, never removed. */
 :focus-visible {

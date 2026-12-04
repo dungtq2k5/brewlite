@@ -1,7 +1,7 @@
 import { test as setup } from '@playwright/test';
 import { adminToken, api } from '../support';
 import { browserImage, startBrowserServer } from './browser-server';
-import { sql } from './data';
+import { notSeeded, sql } from './data';
 
 setup(`start the pinned browser (${browserImage()})`, async () => {
   setup.setTimeout(180_000); // a first run pulls the image
@@ -22,17 +22,17 @@ setup('clear menu rows left by an interrupted admin run', async () => {
   }
 });
 
-// The admin specs soft-delete what they make, so the *Deleted* lists fill with `e2e-…` rows (and the
-// menu spec's `E2E empty …` categories) that the admin rows would draw. Nothing refers to a deleted
-// test row (no order holds one), so they are removed for good here — test rows only, never the seed.
+// The admin specs soft-delete what they make, so the *Deleted* lists fill with `e2e-…` rows that
+// the admin rows would draw; they are removed for good here. Three limits, each in the statement:
+// a name starting `e2e-`, already soft-deleted, and never a seeded id (`notSeeded`).
 setup('remove deleted test rows from the menu', () => {
-  const test = `name_en ~ '^(e2e-|E2E )'`;
+  const limits = `name_en like 'e2e-%' and deleted_at is not null and ${notSeeded()}`;
   sql(
     'catalog',
-    `delete from products p where deleted_at is not null and ${test}
+    `delete from products p where ${limits}
        and not exists (select 1 from stock_reservations r where r.product_id = p.id);
-     delete from toppings where deleted_at is not null and ${test};
-     delete from categories c where deleted_at is not null and ${test}
+     delete from toppings where ${limits};
+     delete from categories c where ${limits}
        and not exists (select 1 from products p where p.category_id = c.id);`,
   );
 });

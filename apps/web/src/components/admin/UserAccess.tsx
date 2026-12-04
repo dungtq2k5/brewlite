@@ -123,7 +123,9 @@ export function UserAccess({
       <div className={row}>
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <h3 className="text-base font-semibold">{t('users.access.role')}</h3>
-          <p className="text-base-content/72 text-sm">{t('users.access.roleBody')}</p>
+          <p className="text-base-content/72 text-sm">
+            {t('users.access.roleBody', { role: t(`users.role.${user.role}`) })}
+          </p>
         </div>
         <button
           type="button"
@@ -140,7 +142,9 @@ export function UserAccess({
       <div className={row}>
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <h3 className="text-base font-semibold">{t('users.access.lock')}</h3>
-          <p className="text-base-content/72 text-sm">{t('users.access.lockBody')}</p>
+          <p className="text-base-content/72 text-sm">
+            {locked ? t('users.access.lockedBody') : t('users.access.lockBody')}
+          </p>
           {locked && (
             <div className="bg-warning text-warning-content mt-0.5 flex flex-col gap-0.5 self-start rounded-[10px] px-3 py-2 text-[13px] leading-[18px]">
               <p className="font-semibold">
@@ -184,7 +188,11 @@ export function UserAccess({
       <div className={row}>
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <h3 className="text-base font-semibold">{t('users.access.deactivate')}</h3>
-          <p className="text-base-content/72 text-sm">{t('users.access.deactivateBody')}</p>
+          <p className="text-base-content/72 text-sm">
+            {deactivated && user.deletedAt
+              ? t('users.access.deactivatedBody', { day: formatDay(user.deletedAt, locale) })
+              : t('users.access.deactivateBody')}
+          </p>
         </div>
         {deactivated ? (
           <button
@@ -226,20 +234,27 @@ export function UserAccess({
           keepLabel={t('action.cancel')}
           onClose={() => setDialog(null)}
         >
-          <label className="flex flex-col gap-1">
-            <span className="font-medium">{t('users.access.role')}</span>
-            <select
-              value={role}
-              onChange={(e) => setRole(e.target.value as typeof role)}
-              className="select"
-            >
-              {ROLES.filter((r) => r !== user.role).map((r) => (
-                <option key={r} value={r}>
-                  {t(`users.role.${r}`)}
-                </option>
-              ))}
-            </select>
-          </label>
+          {/* `104:5646`: three equal 44-px segments, 8 px apart; the chosen one beige with a brown
+              border. The current role is there but can't be chosen. */}
+          <fieldset className="flex gap-2">
+            <legend className="sr-only">{t('users.access.role')}</legend>
+            {ROLES.map((r) => (
+              <label
+                key={r}
+                className="rounded-field border-base-300 bg-base-100 has-[:checked]:border-primary has-[:checked]:bg-secondary has-[:checked]:text-secondary-content has-[:focus-visible]:outline-primary flex h-11 flex-1 cursor-pointer items-center justify-center border text-[15px] leading-[22px] font-medium has-[:checked]:font-bold has-[:disabled]:cursor-not-allowed has-[:focus-visible]:outline-2"
+              >
+                <input
+                  type="radio"
+                  name="role"
+                  className="sr-only"
+                  checked={role === r}
+                  disabled={r === user.role}
+                  onChange={() => setRole(r)}
+                />
+                {t(`users.role.${r}`)}
+              </label>
+            ))}
+          </fieldset>
         </AdminConfirmDialog>
       )}
 

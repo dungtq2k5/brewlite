@@ -74,7 +74,7 @@ export function AdminConfirmDialog({
             autoFocus
             onClick={() => dialog.current?.close()}
           >
-            {keepLabel ?? t('confirm.keep')}
+            {keepLabel ?? t('confirm.cancel')}
           </button>
           <button
             type="button"

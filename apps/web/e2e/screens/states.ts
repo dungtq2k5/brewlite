@@ -382,6 +382,10 @@ export const STATES: Record<string, State> = {
     route: '/admin/products/[id]',
     widths: at1280('100:3024', 2354),
   },
+  'admin-product-editor-name-taken': {
+    route: '/admin/products/[id]',
+    widths: at1280('185:6674', 2354),
+  },
   'admin-product-editor-partial-failure': {
     route: '/admin/products/[id]',
     widths: at1280('100:3410', 2300),
@@ -399,6 +403,10 @@ export const STATES: Record<string, State> = {
   'admin-promotions-create-errors': {
     route: '/admin/promotions/new',
     widths: at1280('102:3858', 1166),
+  },
+  'admin-promotions-code-taken': {
+    route: '/admin/promotions/new',
+    widths: at1280('185:6453', 1166),
   },
   'admin-promotions-edit': { route: '/admin/promotions/[id]', widths: at1280('102:4106', 1070) },
   'admin-promotions-delete-confirm': {

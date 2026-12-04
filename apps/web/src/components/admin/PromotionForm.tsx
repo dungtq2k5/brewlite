@@ -351,7 +351,8 @@ export function PromotionForm({
                   }
                   className={`input w-[280px] font-bold uppercase ${codeFont} ${field('code')}`}
                 />,
-                codeCase && <span className={below}>{codeCase}</span>,
+                // The frame drops the case hint while the code is in error.
+                codeCase && !errors.code && <span className={below}>{codeCase}</span>,
               )}
           <div className="min-w-64 flex-1">
             {box(
@@ -431,7 +432,11 @@ export function PromotionForm({
                     />
                     {unit('₫')}
                   </div>,
-                  money(f.cap) && <span className={below}>{money(f.cap)}</span>,
+                  money(f.cap) && (
+                    <span className={below}>
+                      {t('promo.form.capHint', { amount: money(f.cap) })}
+                    </span>
+                  ),
                 )}
               {box(
                 'min',
@@ -583,7 +588,7 @@ export function PromotionForm({
             className="btn btn-primary min-h-11"
             disabled={pending || (edit && !changed)}
           >
-            {pending ? t('action.saving') : edit ? t('action.save') : t('promo.create')}
+            {pending ? t('action.saving') : edit ? t('promo.saveChanges') : t('promo.create')}
           </button>
         </div>
       </div>

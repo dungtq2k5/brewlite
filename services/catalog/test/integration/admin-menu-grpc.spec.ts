@@ -335,6 +335,21 @@ describe('AdminMenuGrpcController', () => {
       expect(secondPage.meta).toEqual({ page: 2, pageSize: 1, total: 3 });
     });
 
+    it('ListProducts sorts by menu order: the category’s order, then the product’s', async () => {
+      const tea = await seedCategory('Tea', { sortOrder: 1 });
+      const coffee = await seedCategory('Coffee', { sortOrder: 2 });
+      const mocha = await seedProduct(coffee.id, 'Mocha', { sortOrder: 0 });
+      const latte = await seedProduct(tea.id, 'Matcha latte', { sortOrder: 5 });
+      const oolong = await seedProduct(tea.id, 'Oolong', { sortOrder: 1 });
+
+      const menu = await rpc.listProducts({ page: { page: 1, pageSize: 20, sort: 'sortOrder' } });
+      expect(menu.products.map((p) => p.id)).toEqual([oolong.id, latte.id, mocha.id]);
+      const reversed = await rpc.listProducts({
+        page: { page: 1, pageSize: 20, sort: '-sortOrder' },
+      });
+      expect(reversed.products.map((p) => p.id)).toEqual([mocha.id, latte.id, oolong.id]);
+    });
+
     it('ListProducts treats % and _ in the search term as LITERAL characters', async () => {
       const category = await seedCategory('Coffee');
       const literal = await seedProduct(category.id, '100% Arabica');

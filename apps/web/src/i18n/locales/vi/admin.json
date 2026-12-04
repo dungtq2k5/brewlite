@@ -35,7 +35,7 @@
   "confirm": {
     "deleteTitle": "Xóa “{{name}}”?",
     "deleteBody": "Gỡ khỏi thực đơn. Đơn cũ vẫn giữ. Có thể khôi phục.",
-    "keep": "Giữ lại"
+    "cancel": "Hủy"
   },
   "saveBar": {
     "unsaved": "Có thay đổi chưa lưu ở {{sections}}",
@@ -47,7 +47,8 @@
     "save": "Lưu thay đổi",
     "retry": "Lưu lại {{section}}",
     "and": " và ",
-    "notCreated": "Món mới — chưa tạo"
+    "notCreated": "Món mới — chưa tạo",
+    "create": "Tạo món"
   },
   "leave": {
     "title": "Rời trang mà không lưu?",
@@ -65,7 +66,11 @@
     "tooLong": "Tối đa {{max}} ký tự.",
     "required": "bắt buộc",
     "optional": "không bắt buộc",
-    "upTo": "tối đa {{max}}"
+    "upTo": "tối đa {{max}}",
+    "inSentence": {
+      "en": "tiếng Anh",
+      "vi": "tiếng Việt"
+    }
   },
   "status": {
     "active": "Đang hiện",
@@ -132,7 +137,8 @@
     "none": "Chưa có món nào.",
     "noneDeleted": "Không có món đã xóa.",
     "restoreRefused": "Không khôi phục được — danh mục “{{name}}” đã bị xóa. Khôi phục danh mục trước.",
-    "restoreCategory": "Đến danh mục"
+    "restoreCategory": "Đến danh mục",
+    "restoreRefusedNamed": "Không khôi phục được “{{product}}” — danh mục ({{category}}) đã bị xóa. Khôi phục danh mục trước."
   },
   "editor": {
     "back": "Món",
@@ -169,17 +175,21 @@
     "openStock": "Mở trang Kho →",
     "deleteHint": "Gỡ khỏi thực đơn. Đơn cũ vẫn giữ. Có thể khôi phục.",
     "restore": "Khôi phục món",
-    "deletedHint": "Món này đã bị xóa. Khôi phục sẽ đưa nó lại thực đơn.",
-    "summary_other": "Có {{count}} chỗ cần sửa trước khi lưu",
+    "deletedHint": "Đưa món trở lại thực đơn.",
     "created": "Đã tạo món",
     "sectionFailed": "Phần này chưa lưu được. Thay đổi của bạn vẫn còn.",
     "photoFailed": "Ảnh chưa tải lên được. Thử lại ở phần Ảnh.",
     "placeholder": {
       "nameEn": "VD: Brown sugar milk tea",
       "nameVi": "VD: Trà sữa đường đen",
-      "description": "VD: Không bắt buộc"
+      "description": "VD: Không bắt buộc",
+      "price": "VD: 45000"
     },
-    "stockNew": "Không đếm — đặt số lượng ở trang Kho sau khi tạo."
+    "stockNew": "Không đếm — đặt số lượng ở trang Kho sau khi tạo.",
+    "summary_other": "Có {{count}} chỗ cần sửa trước khi lưu — đã đánh dấu bên dưới.",
+    "chooseCategory": "Chọn danh mục",
+    "categoryRequired": "Hãy chọn danh mục.",
+    "priceRequired": "Hãy nhập giá gốc."
   },
   "photo": {
     "drop": "Thả ảnh vào hoặc chọn tệp",
@@ -206,7 +216,7 @@
     "cols": {
       "name": "Tên",
       "price": "Giá",
-      "status": "Trạng thái"
+      "status": "Còn bán"
     },
     "price": "Giá (₫)",
     "available": "Còn bán",
@@ -243,6 +253,7 @@
     "activeOnly": "Chỉ mã đang bật",
     "new": "Khuyến mãi mới",
     "create": "Tạo khuyến mãi",
+    "saveChanges": "Lưu thay đổi",
     "back": "Khuyến mãi",
     "titleNew": "Khuyến mãi mới",
     "cols": {
@@ -275,13 +286,14 @@
       "typePercent": "Giảm theo %",
       "typeFixed": "Giảm số tiền",
       "percent": "Phần trăm",
-      "cap": "Tối đa (₫)",
-      "amount": "Số tiền (₫)",
-      "minSubtotal": "Đơn tối thiểu (₫)",
+      "cap": "Tối đa",
+      "capHint": "Giảm tối đa {{amount}}",
+      "amount": "Số tiền",
+      "minSubtotal": "Đơn tối thiểu",
       "minHint": "0 = không yêu cầu",
       "starts": "Bắt đầu",
       "ends": "Kết thúc",
-      "vnTime": "giờ Việt Nam",
+      "vnTime": "Giờ Việt Nam.",
       "maxUses": "Tổng lượt dùng",
       "perUser": "Mỗi khách",
       "unlimited": "để trống = không giới hạn",
@@ -322,7 +334,7 @@
     "roleAny": "Vai trò: Tất cả",
     "roleIs": "Vai trò: {{label}}",
     "statusLabel": "Trạng thái",
-    "statusAny": "Trạng thái: Tất cả",
+    "statusAny": "Trạng thái: Tất cả (đang hoạt động · bị khóa · đã vô hiệu hóa)",
     "statusIs": "Trạng thái: {{label}}",
     "role": {
       "CUSTOMER": "Khách",
@@ -350,7 +362,7 @@
     },
     "method": {
       "password": "Mật khẩu",
-      "social": "Google / Apple"
+      "social": "Google"
     },
     "never": "Chưa bao giờ",
     "sort": {
@@ -367,22 +379,24 @@
     "access": {
       "title": "Quyền truy cập",
       "role": "Vai trò",
-      "roleBody": "Người này mở được gì: cửa hàng, màn hình nhân viên hoặc quản trị.",
+      "roleBody": "Đổi vai trò sẽ đăng xuất họ; vai trò mới áp dụng ở lần đăng nhập sau.",
       "changeRole": "Đổi vai trò…",
       "lock": "Khóa",
-      "lockBody": "Chặn đăng nhập một thời gian, hoặc đến khi bạn mở khóa.",
+      "lockBody": "Đăng xuất họ và chặn đăng nhập đến khi hết hạn hoặc bạn mở khóa.",
+      "lockedBody": "Đang khóa — họ không đăng nhập được. Đổi khóa… sẽ thay lý do và thời hạn.",
       "lockAction": "Khóa tài khoản…",
       "unlock": "Mở khóa",
       "changeLock": "Đổi khóa…",
       "deactivate": "Vô hiệu hóa",
-      "deactivateBody": "Đăng xuất họ mọi nơi. Email và đơn hàng vẫn còn; có thể khôi phục tài khoản.",
+      "deactivateBody": "Đăng xuất mọi nơi, giữ email; có thể khôi phục.",
+      "deactivatedBody": "Đã vô hiệu hóa {{day}} · đã đăng xuất mọi nơi; email vẫn được giữ.",
       "deactivateAction": "Vô hiệu hóa…",
       "restore": "Khôi phục tài khoản",
-      "own": "Đây là tài khoản của bạn — không thể đổi ở đây.",
+      "own": "Bạn không thể đổi vai trò, khóa hay vô hiệu hóa tài khoản của chính mình.",
       "deactivatedNote": "Đã vô hiệu hóa — hãy khôi phục tài khoản trước.",
-      "lockedBlock": "Đang khóa — {{reason}}",
+      "lockedBlock": "Lý do (chỉ quản trị thấy): {{reason}}",
       "lockedEnd": "Đến {{day}}",
-      "lockedForever": "Đến khi bạn mở khóa"
+      "lockedForever": "Đến khi quản trị viên mở khóa"
     },
     "roleConfirm": {
       "title": "Đổi {{name}} thành {{role}}?",
@@ -430,6 +444,7 @@
   "orders": {
     "title": "Đơn hàng",
     "count_other": "{{count}} đơn",
+    "noneCount": "0 đơn phù hợp",
     "vnTime": "giờ Việt Nam",
     "orderNo": "Số đơn (chính xác)",
     "statusAny": "Trạng thái: Tất cả",
@@ -454,7 +469,7 @@
     "clearUser": "Xem tất cả",
     "cols": {
       "order": "Đơn",
-      "when": "Lúc",
+      "when": "Ngày",
       "status": "Trạng thái",
       "customer": "Khách",
       "items": "Món",
@@ -467,7 +482,7 @@
     },
     "customerFallback": "Khách",
     "none": "Không có đơn phù hợp.",
-    "noneHint": "Số đơn phải khớp chính xác.",
+    "noneHint": "Số đơn phải khớp chính xác. Kiểm tra lại số đơn hoặc xóa bộ lọc.",
     "back": "Đơn hàng",
     "timeline": "Diễn biến",
     "timelineHint": "Ai làm gì, lúc nào.",
@@ -509,7 +524,7 @@
     "degradedNames": "Tạm thời không xem được tên — chỉ hiển thị vai trò.",
     "notFound": "Không tìm thấy đơn.",
     "notFoundHint": "Có thể số đơn bị gõ sai. Hãy tìm trong danh sách đơn.",
-    "toList": "Đến danh sách đơn"
+    "toList": "Quay lại danh sách đơn"
   },
   "sales": {
     "greeting": {
@@ -536,7 +551,7 @@
     "orders": "Số đơn",
     "revenue": "Doanh thu",
     "chart": "Doanh thu theo ngày",
-    "perDay": "Theo ngày",
+    "perDay": "Theo ngày (dạng bảng của biểu đồ)",
     "day": "Ngày",
     "top": "10 món doanh thu cao nhất",
     "product": "Món",

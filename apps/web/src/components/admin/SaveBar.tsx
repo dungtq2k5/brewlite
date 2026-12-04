@@ -21,11 +21,14 @@ export function SaveBar({
   onSave,
   onDiscard,
   onRetry,
+  create = false,
 }: Readonly<{
   state: SaveBarState;
   onSave: () => void;
   onDiscard: () => void;
   onRetry: (section: Section) => void;
+  /** A new product: the main button is *Create product* (`100:1968`). */
+  create?: boolean;
 }>) {
   const { t } = useTranslation('admin');
   const name = (s: Section) => t(`editor.${s}`);
@@ -88,7 +91,7 @@ export function SaveBar({
                   className="animate-spin motion-reduce:animate-none"
                 />
               )}
-              {busy ? t('action.saving') : t('saveBar.save')}
+              {busy ? t('action.saving') : create ? t('saveBar.create') : t('saveBar.save')}
             </button>
           )}
         </>

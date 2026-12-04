@@ -28,7 +28,7 @@ test('a new customer: role to Staff, lock until a date, unlock, deactivate, rest
   await openUser(page, email);
 
   await page.getByRole('button', { name: 'Change role…' }).click();
-  await page.getByRole('dialog').getByRole('combobox').selectOption('STAFF');
+  await page.getByRole('dialog').getByRole('radio', { name: 'Staff' }).check();
   await page.getByRole('dialog').getByRole('button', { name: 'Change role' }).click();
   await expect(
     page.getByRole('heading', { level: 1 }).locator('..').getByText('Staff'),
@@ -121,7 +121,7 @@ test('LAST_ADMIN: a demoted admin’s still-open session cannot demote the only 
   try {
     expect((await role(id, 'STAFF')).status).toBe(200); // the seed admin is now the only admin
     await second.getByRole('button', { name: 'Change role…' }).click();
-    await second.getByRole('dialog').getByRole('combobox').selectOption('CUSTOMER');
+    await second.getByRole('dialog').getByRole('radio', { name: 'Customer' }).check();
     await second.getByRole('dialog').getByRole('button', { name: 'Change role' }).click();
     await expect(
       second.getByText(

@@ -65,17 +65,19 @@ test('three toppings is the limit: the rest are disabled but focusable, with the
     const boxes = detail.toppings.map((t) =>
       page.getByRole('checkbox', { name: new RegExp(t.name.en) }),
     );
-    for (const box of boxes.slice(0, 3)) await box.check({ force: true });
+    // The inputs are `sr-only` and the sticky add bar can cover a row: the click is dispatched.
+    for (const box of boxes.slice(0, 3)) await box.dispatchEvent('click');
+    for (const box of boxes.slice(0, 3)) await expect(box).toBeChecked();
 
     const fourth = boxes[3]!;
     await expect(fourth).toHaveAttribute('aria-disabled', 'true');
     await fourth.focus(); // aria-disabled, not disabled: still reachable by keyboard
     await expect(fourth).toBeFocused();
     await expect(page.getByText('Up to 3 toppings — remove one to swap.')).toBeVisible();
-    await fourth.check({ force: true }).catch(() => undefined);
+    await fourth.dispatchEvent('click');
     await expect(fourth).not.toBeChecked();
 
-    await boxes[0]!.uncheck({ force: true });
+    await boxes[0]!.dispatchEvent('click');
     await expect(fourth).not.toHaveAttribute('aria-disabled', 'true');
   });
 });

@@ -18,11 +18,14 @@ test('the menu lists every category with products, in the API order, and every p
   const withProducts = categories.filter((c) => products.some((p) => p.categoryId === c.id));
 
   await page.goto('/');
-  const headings = await page.getByRole('heading', { level: 2 }).allTextContents();
-  expect(headings).toEqual(withProducts.map((c) => c.name.en));
+  // Retrying assertions: an `allTextContents()` read right after `goto` can run before the
+  // menu's sections stream in and see none (a flake under load).
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText(
+    withProducts.map((c) => c.name.en),
+  );
   await expect(page.getByRole('link', { name: /from ₫/ })).toHaveCount(products.length);
   const chips = page.getByRole('navigation', { name: 'Categories' }).getByRole('link');
-  expect(await chips.allTextContents()).toEqual(withProducts.map((c) => c.name.en));
+  await expect(chips).toHaveText(withProducts.map((c) => c.name.en));
 });
 
 test('a card shows "from" the smallest offered size — a tea starts at M', async ({ page }) => {
@@ -85,7 +88,7 @@ test('a sold-out product shows its badge and still opens', async ({ page }) => {
 
 test('a category with no product is not shown', async ({ page }) => {
   const token = await adminToken();
-  const name = `E2E empty ${crypto.randomUUID().slice(0, 8)}`;
+  const name = `e2e-empty-${crypto.randomUUID().slice(0, 8)}`; // e2e-: the screens setup clears it
   const created = await api<{ data: { id: string } }>('/admin/categories', {
     method: 'POST',
     token,

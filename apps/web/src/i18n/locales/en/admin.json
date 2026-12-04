@@ -35,7 +35,7 @@
   "confirm": {
     "deleteTitle": "Delete “{{name}}”?",
     "deleteBody": "Removed from the menu. Past orders keep it. You can restore it.",
-    "keep": "Keep"
+    "cancel": "Cancel"
   },
   "saveBar": {
     "unsaved": "Unsaved changes in {{sections}}",
@@ -47,7 +47,8 @@
     "save": "Save changes",
     "retry": "Retry {{section}}",
     "and": " and ",
-    "notCreated": "New product — not created yet"
+    "notCreated": "New product — not created yet",
+    "create": "Create product"
   },
   "leave": {
     "title": "Leave without saving?",
@@ -65,7 +66,11 @@
     "tooLong": "Up to {{max}} characters.",
     "required": "required",
     "optional": "optional",
-    "upTo": "up to {{max}}"
+    "upTo": "up to {{max}}",
+    "inSentence": {
+      "en": "English",
+      "vi": "Vietnamese"
+    }
   },
   "status": {
     "active": "Active",
@@ -133,7 +138,8 @@
     "none": "No products yet.",
     "noneDeleted": "No deleted products.",
     "restoreRefused": "Can’t restore — its category “{{name}}” is deleted. Restore the category first.",
-    "restoreCategory": "Go to categories"
+    "restoreCategory": "Go to categories",
+    "restoreRefusedNamed": "Can’t restore “{{product}}” — its category ({{category}}) is deleted. Restore the category first."
   },
   "editor": {
     "back": "Products",
@@ -171,18 +177,22 @@
     "openStock": "Open Stock →",
     "deleteHint": "Removed from the menu. Past orders keep it. You can restore it.",
     "restore": "Restore product",
-    "deletedHint": "This product is deleted. Restoring puts it back on the menu.",
-    "summary_one": "Fix this before saving",
-    "summary_other": "{{count}} things to fix before saving",
+    "deletedHint": "Puts it back on the menu.",
     "created": "Product created",
     "sectionFailed": "This section did not save. Your edits are kept.",
     "photoFailed": "The photo did not upload. Retry it from the Photo section.",
     "placeholder": {
       "nameEn": "e.g. Brown sugar milk tea",
       "nameVi": "e.g. Trà sữa đường đen",
-      "description": "e.g. Optional"
+      "description": "e.g. Optional",
+      "price": "e.g. 45000"
     },
-    "stockNew": "Not counted — set a count on Stock after creating."
+    "stockNew": "Not counted — set a count on Stock after creating.",
+    "summary_one": "1 thing to fix before saving — it’s marked below.",
+    "summary_other": "{{count}} things to fix before saving — they’re marked below.",
+    "chooseCategory": "Choose a category",
+    "categoryRequired": "Choose a category.",
+    "priceRequired": "Enter a base price."
   },
   "photo": {
     "drop": "Drop a photo or choose a file",
@@ -209,7 +219,7 @@
     "cols": {
       "name": "Name",
       "price": "Price",
-      "status": "Status"
+      "status": "Available"
     },
     "price": "Price (₫)",
     "available": "Available",
@@ -247,12 +257,13 @@
     "activeOnly": "Active only",
     "new": "New promotion",
     "create": "Create promotion",
+    "saveChanges": "Save changes",
     "back": "Promotions",
     "titleNew": "New promotion",
     "cols": {
       "code": "Code",
       "discount": "Discount",
-      "window": "Runs",
+      "window": "Window",
       "uses": "Uses",
       "state": "State"
     },
@@ -279,13 +290,14 @@
       "typePercent": "Percent off",
       "typeFixed": "Fixed amount off",
       "percent": "Percent",
-      "cap": "Cap (₫)",
-      "amount": "Amount (₫)",
-      "minSubtotal": "Minimum subtotal (₫)",
+      "cap": "Cap",
+      "capHint": "Up to {{amount}} off",
+      "amount": "Amount",
+      "minSubtotal": "Minimum subtotal",
       "minHint": "0 = no minimum",
       "starts": "Starts",
       "ends": "Ends",
-      "vnTime": "Vietnam time",
+      "vnTime": "Vietnam time.",
       "maxUses": "Total uses",
       "perUser": "Per customer",
       "unlimited": "empty = unlimited",
@@ -328,7 +340,7 @@
     "roleAny": "Role: Any",
     "roleIs": "Role: {{label}}",
     "statusLabel": "Status",
-    "statusAny": "Status: Any",
+    "statusAny": "Status: Any (active · locked · deactivated)",
     "statusIs": "Status: {{label}}",
     "role": {
       "CUSTOMER": "Customer",
@@ -356,7 +368,7 @@
     },
     "method": {
       "password": "Password",
-      "social": "Google / Apple"
+      "social": "Google"
     },
     "never": "Never",
     "sort": {
@@ -373,22 +385,24 @@
     "access": {
       "title": "Access",
       "role": "Role",
-      "roleBody": "What this person can open: the shop, the staff screens, or admin.",
+      "roleBody": "Currently {{role}}. Changing it signs them out; the new role applies at their next sign-in.",
       "changeRole": "Change role…",
       "lock": "Lock",
-      "lockBody": "Stops sign-in for a while, or until you unlock it.",
+      "lockBody": "Signs them out and blocks sign-in until it ends or you unlock it.",
+      "lockedBody": "Locked — they can’t sign in. Change lock… replaces the reason and end.",
       "lockAction": "Lock account…",
       "unlock": "Unlock",
       "changeLock": "Change lock…",
       "deactivate": "Deactivate",
-      "deactivateBody": "Signs them out everywhere. Their email and orders stay; you can restore the account.",
+      "deactivateBody": "Signs them out everywhere. Their email stays reserved and their orders stay. You can restore it.",
+      "deactivatedBody": "Deactivated {{day}} · signed out everywhere; email stays reserved.",
       "deactivateAction": "Deactivate…",
       "restore": "Restore account",
-      "own": "This is your own account — you can’t change it here.",
+      "own": "You can’t change the role of, lock or deactivate your own account.",
       "deactivatedNote": "Deactivated — restore the account first.",
-      "lockedBlock": "Locked — {{reason}}",
+      "lockedBlock": "Reason (admins only): {{reason}}",
       "lockedEnd": "Until {{day}}",
-      "lockedForever": "Until you unlock it"
+      "lockedForever": "Until an admin unlocks it"
     },
     "roleConfirm": {
       "title": "Make {{name}} {{role}}?",
@@ -437,6 +451,7 @@
     "title": "Orders",
     "count_one": "{{count}} order",
     "count_other": "{{count}} orders",
+    "noneCount": "0 orders match",
     "vnTime": "Vietnam time",
     "orderNo": "Order # (exact)",
     "statusAny": "Status: Any",
@@ -461,7 +476,7 @@
     "clearUser": "Show everyone",
     "cols": {
       "order": "Order",
-      "when": "When",
+      "when": "Date",
       "status": "Status",
       "customer": "Customer",
       "items": "Items",
@@ -474,7 +489,7 @@
     },
     "customerFallback": "Customer",
     "none": "No orders match.",
-    "noneHint": "Order numbers must match exactly.",
+    "noneHint": "Order numbers must match exactly. Check the number or clear the filters.",
     "back": "Orders",
     "timeline": "Timeline",
     "timelineHint": "Who did what, when.",
@@ -516,7 +531,7 @@
     "degradedNames": "Names unavailable right now — showing who did it by role only.",
     "notFound": "Order not found.",
     "notFoundHint": "It may be a mistyped number. Search the orders list instead.",
-    "toList": "Go to orders"
+    "toList": "Back to orders"
   },
   "sales": {
     "greeting": {
@@ -543,7 +558,7 @@
     "orders": "Orders",
     "revenue": "Revenue",
     "chart": "Revenue per day",
-    "perDay": "Per day",
+    "perDay": "Per day (the chart’s table)",
     "day": "Day",
     "top": "Top 10 products by revenue",
     "product": "Product",

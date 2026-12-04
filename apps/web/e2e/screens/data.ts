@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { newId } from '@brewlite/contracts';
 import type { BrowserContext, Page, Route } from '@playwright/test';
 import { lineKey } from '../../src/lib/cart/cart';
@@ -366,6 +367,27 @@ export const sql = (db: 'catalog' | 'identity' | 'ordering' | 'payment', stateme
     statement,
   ).trim();
 const ordering = (statement: string) => sql('ordering', statement);
+
+/**
+ * Every seeded catalog id, read from the seed itself, so a new seeded row is protected without
+ * anyone remembering these files. Throws rather than return a short list: a delete guarded by it
+ * must never run without it.
+ */
+export function seededCatalogIds(): string[] {
+  const ids = readFileSync(
+    new URL('../../../../services/catalog/prisma/seed/ids.ts', import.meta.url),
+    'utf8',
+  ).match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g);
+  if (!ids || ids.length < 30)
+    throw new Error('the seeded catalog ids were not found: nothing is deleted without them');
+  return ids;
+}
+
+/** `id not in (<every seeded id>)` — the clause every permanent delete of catalog rows carries. */
+export const notSeeded = () =>
+  `id not in (${seededCatalogIds()
+    .map((id) => `'${id}'`)
+    .join(',')})`;
 const orderIdOnly = (orderId: string) => {
   if (!/^[0-9a-f-]{36}$/.test(orderId)) throw new Error(`not an order id: ${orderId}`);
   return orderId;
