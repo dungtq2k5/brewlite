@@ -114,6 +114,7 @@
   "product": {
     "title": "Món",
     "count": "{{products}} món · {{categories}} danh mục",
+    "countDeleted": "{{products}} món",
     "new": "Món mới",
     "categoryAll": "Danh mục: Tất cả",
     "categoryIs": "Danh mục: {{name}}",

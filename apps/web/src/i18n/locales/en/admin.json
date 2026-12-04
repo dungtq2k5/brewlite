@@ -115,6 +115,7 @@
   "product": {
     "title": "Products",
     "count": "{{products}} products · {{categories}} categories",
+    "countDeleted": "{{products}} products",
     "new": "New product",
     "categoryAll": "Category: All",
     "categoryIs": "Category: {{name}}",

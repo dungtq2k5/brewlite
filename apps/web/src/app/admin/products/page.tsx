@@ -78,7 +78,11 @@ export default async function ProductsPage({
     <div className="flex flex-col gap-5">
       <PageHeader
         title={t('product.title')}
-        intro={t('product.count', { products: total, categories: categories.length })}
+        intro={
+          deleted
+            ? t('product.countDeleted', { products: total }) // `98:1528`: no live category count here
+            : t('product.count', { products: total, categories: categories.length })
+        }
       >
         <Link href="/admin/products/new" className="btn btn-primary min-h-11">
           {t('product.new')}
