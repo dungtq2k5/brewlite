@@ -33,6 +33,10 @@ overrides:
   # any TypeScript as an optional peer, and pnpm then resolved some packages' `tsc` to 6.0, which
   # rejects `baseUrl`. Moving to TypeScript 6 is its own change; until then, one version.
   typescript: ^5.9.0
+  # @prisma/config pins effect 3.20.0 exactly (GHSA-7589-6fvf-x4pw, ReDoS in Schema.TemplateLiteral;
+  # CLI time only). A minor inside 3.x, held at the newest release that has aged (3.22.1 has the
+  # fix). Drop when @prisma/config moves off 3.20.0.
+  effect: 3.22.5
 
 # `pnpm audit` advisories accepted on purpose, each with its reason. Nothing else is ignored: a new
 # high advisory in a runtime dependency fails CI (`pnpm audit --prod --audit-level high`) until it
@@ -42,5 +46,3 @@ auditConfig:
     # @grpc/grpc-js via firebase → @firebase/firestore: Firestore is never imported (Auth only), so
     # the code is never bundled. Re-check when @firebase/firestore moves off ~1.9.0.
     - GHSA-m9gg-hp2v-232j
-    # picomatch via @typescript-eslint (lint time, our own patterns): no fixed version exists yet.
-    - GHSA-fc5q-39xc-vjpf
