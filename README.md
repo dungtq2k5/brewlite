@@ -1,4 +1,4 @@
-# BrewLite
+# <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/logo-dark.svg"><img src="docs/assets/readme/logo-light.svg" alt="" width="40" align="top"></picture> BrewLite
 
 **Order ahead and pay without cash at a small coffee shop.** A customer browses the menu without an account, builds a cart, signs in at checkout, pays by card through Stripe and watches the order go *paid → preparing → ready* live; staff work a real-time order board; an admin runs the menu, promotions, roles and sales. One store, pickup at the counter — no delivery, no tables, no cash.
 

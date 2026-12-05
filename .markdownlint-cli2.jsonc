@@ -7,8 +7,9 @@
   "config": {
     // Off, not widened: a table cell holding a sentence cannot wrap, and prose is one line per paragraph.
     "MD013": false,
-    // <br> is the only way to break a line inside a table cell.
-    "MD033": { "allowed_elements": ["br"] },
+    // <br> is the only way to break a line inside a table cell; <picture>/<source>/<img> give the
+    // README heading its logo, one per colour scheme (Markdown images have no media query or align).
+    "MD033": { "allowed_elements": ["br", "picture", "source", "img"] },
     // One space of padding, never aligned — a one-word edit must not re-pad a whole table.
     "MD060": { "style": "compact" },
   },
