@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // The web's coverage, locally: the coverage build, its server at :23000 recording V8
-// (NODE_V8_COVERAGE), the e2e suite with the browser recording too (WEB_COVERAGE=1), the server
-// stopped by SIGTERM, Vitest's share, then the merge (coverage-report.mjs). The services must be
-// running; :23000 must be free (stop the web and Caddy containers).
+// (NODE_V8_COVERAGE), the e2e and screens suites with the browser recording too
+// (WEB_COVERAGE=1), the server stopped by SIGTERM, Vitest's share, then the merge
+// (coverage-report.mjs). The services must be running; :23000 must be free (stop the web and
+// Caddy containers).
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { createConnection } from 'node:net';
@@ -68,7 +69,18 @@ for (let i = 0; i < 60 && !(await busy()); i++) await sleep(1000);
 
 const e2e = spawnSync(
   'pnpm',
-  ['exec', 'playwright', 'test', '--project', 'phone', '--project', 'narrow'],
+  // The CI path: e2e, then the screens suite — its rows count toward the web's coverage there too.
+  [
+    'exec',
+    'playwright',
+    'test',
+    '--project',
+    'phone',
+    '--project',
+    'narrow',
+    '--project',
+    'screens',
+  ],
   {
     cwd: WEB,
     stdio: 'inherit',

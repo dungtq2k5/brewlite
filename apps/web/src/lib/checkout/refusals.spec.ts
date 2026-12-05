@@ -93,3 +93,43 @@ describe('mapRefusal', () => {
     expect(mapRefusal('INTERNAL', undefined, cart)).toEqual({ kind: 'failed', code: 'INTERNAL' });
   });
 });
+
+describe('mapRefusal — malformed details', () => {
+  it('falls back instead of trusting details it does not recognise', () => {
+    expect(mapRefusal('PRODUCT_UNAVAILABLE', 'nope', cart)).toEqual({
+      kind: 'products',
+      lineKeys: [],
+    });
+    expect(mapRefusal('OPTION_INVALID', { lineIndex: 9, reason: 'SIZE' }, cart)).toEqual({
+      kind: 'failed',
+      code: 'OPTION_INVALID',
+    });
+    expect(mapRefusal('OPTION_INVALID', { lineIndex: 0, reason: 'COLOUR' }, cart).kind).toBe(
+      'failed',
+    );
+    expect(mapRefusal('OUT_OF_STOCK', { products: 'x' }, cart)).toEqual({
+      kind: 'failed',
+      code: 'OUT_OF_STOCK',
+    });
+    expect(mapRefusal('PROMO_CODE_INVALID', { reason: 'EXPIRED' }, cart)).toEqual({
+      kind: 'promo',
+      reason: 'EXPIRED',
+    });
+    expect(mapRefusal('POINTS_INSUFFICIENT', {}, cart)).toEqual({ kind: 'points', balance: 0 });
+    expect(mapRefusal('ORDER_TOTAL_TOO_LOW', null, cart)).toMatchObject({ side: 'low' });
+    expect(mapRefusal('ORDER_TOTAL_TOO_HIGH', {}, cart)).toEqual({
+      kind: 'total',
+      side: 'high',
+      limitVnd: 0,
+    });
+  });
+
+  it('marks nothing without a refusal, or for a refusal of another kind', () => {
+    expect(unavailableFor(null, cart[0]!)).toBeUndefined();
+    expect(unavailableFor({ kind: 'points', balance: 1 }, cart[0]!)).toBeUndefined();
+    expect(
+      unavailableFor({ kind: 'option', lineKey: 'other', reason: 'SIZE' }, cart[0]!),
+    ).toBeUndefined();
+    expect(stockLeftFor(null, cart[0]!)).toBeUndefined();
+  });
+});

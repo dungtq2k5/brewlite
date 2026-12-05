@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDateTime, formatVnd, localized } from './format';
+import { formatDateTime, formatDay, formatVnd, localized } from './format';
 
 describe('formatVnd', () => {
   it('puts the symbol first in English and last in Vietnamese', () => {
@@ -28,5 +28,15 @@ describe('localized', () => {
     const name = { en: 'Milk tea', vi: 'Trà sữa' };
     expect(localized(name, 'en')).toBe('Milk tea');
     expect(localized(name, 'vi')).toBe('Trà sữa');
+  });
+});
+
+describe('formatDay', () => {
+  it('gives the day in Vietnam time, with the year when asked', () => {
+    const iso = '2026-11-14T18:00:00.000Z'; // 15 Nov, 01:00 in Vietnam
+    expect(formatDay(iso, 'en')).toBe('15 Nov');
+    expect(formatDay(iso, 'en', true)).toBe('15 Nov 2026');
+    expect(formatDay(iso, 'vi')).toBe('15/11');
+    expect(formatDay(iso, 'vi', true)).toBe('15/11/2026');
   });
 });
