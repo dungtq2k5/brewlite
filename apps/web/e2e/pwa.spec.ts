@@ -1,5 +1,8 @@
 import { expect, test } from './support';
 
+// The service worker is what these specs test: allowed here (blocked for the rest, playwright.config.ts).
+test.use({ serviceWorkers: 'allow' });
+
 test('the manifest carries the brand', async ({ request }) => {
   const manifest = await (await request.get('/manifest.webmanifest')).json();
   expect(manifest).toMatchObject({

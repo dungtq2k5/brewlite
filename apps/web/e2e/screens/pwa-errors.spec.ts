@@ -3,6 +3,9 @@ import { expect, test } from '../support';
 import { cartLines, FRAME_LINES, heroDismissed, vietnamese, withCart } from './data';
 import { look } from './look';
 
+// The service worker is what these specs test: allowed here (blocked for the rest, playwright.config.ts).
+test.use({ serviceWorkers: 'allow' });
+
 // PWA and errors (D01). Each row follows its frame's *Reach* annotation. The suite runs against
 // the production build, so the service worker is the real one.
 test.beforeEach(async ({ page, baseURL }) => {

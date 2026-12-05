@@ -6,6 +6,12 @@ import { BROWSER_WS } from './e2e/screens/browser-server';
 // is real; in CI the `apps` profile is up and the specs go through Caddy, as a browser would.
 const phone = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
 
+// Service workers blocked: a worker that controls the page can hide its requests from
+// `page.route` / `context.route`, and the specs hold and rewrite requests. Likely, not reproduced:
+// CI runs 47342272691 and 47481132986 show a held Server Action and a rewritten Google sign-in
+// that routing never saw, each sent right after `sw.js` arrived. Only the PWA specs allow them.
+const noWorkers = { serviceWorkers: 'block' } as const;
+
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: false,
@@ -19,7 +25,7 @@ export default defineConfig({
   },
   projects: [
     // The smoke journey lives in its own project, run by `pnpm smoke`, never twice in the full suite.
-    { name: 'phone', testIgnore: [/smoke\//, /screens\//], use: { ...phone } },
+    { name: 'phone', testIgnore: [/smoke\//, /screens\//], use: { ...phone, ...noWorkers } },
     {
       name: 'narrow',
       testMatch: /shell\.spec\.ts/,
@@ -48,6 +54,7 @@ export default defineConfig({
       },
       use: {
         ...phone,
+        ...noWorkers,
         connectOptions: { wsEndpoint: BROWSER_WS, exposeNetwork: '<loopback>' },
       },
     },
