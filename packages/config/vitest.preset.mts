@@ -1,6 +1,6 @@
 import swc from 'unplugin-swc';
 import { fileURLToPath } from 'node:url';
-import type { UserProjectConfigExport } from 'vitest/config';
+import type { UserWorkspaceConfig } from 'vitest/config';
 import { COVERAGE_EXCLUDE } from './coverage.mjs';
 
 // packages/contracts and packages/nest-common are always siblings of this preset file,
@@ -22,7 +22,7 @@ const REPO_ROOT = fileURLToPath(new URL('../..', import.meta.url));
  */
 export function nestProject(
   root: string,
-  overrides: Partial<UserProjectConfigExport> & {
+  overrides: Partial<UserWorkspaceConfig> & {
     test?: { env?: Record<string, string>; setupFiles?: string[] } & Record<string, unknown>;
   } = {},
 ) {

@@ -81,8 +81,11 @@ jobs:
 
       - name: Build and boot the service images (the web as the coverage build)
         run: |
-          # The web container runs as `node` (uid 1000) and writes its V8 coverage here.
-          mkdir -p apps/web/coverage/raw/server && chmod 777 apps/web/coverage/raw/server
+          # The web container runs as `node` (uid 1000) and writes its V8 coverage here: the folder
+          # is given to that user, not opened to everyone. Its parents stay the runner's (later steps
+          # write the web's reports there), so they are made first, without sudo.
+          mkdir -p apps/web/coverage/raw
+          sudo install -d -o 1000 -g 1000 apps/web/coverage/raw/server
           docker compose $COVERAGE_COMPOSE --profile apps up -d --build --wait
 
       - name: Make a throwaway password for the seeded accounts
