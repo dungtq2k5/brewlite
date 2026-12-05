@@ -21,6 +21,7 @@ function isLine(v: unknown): v is CartLine {
     isText(v.name) &&
     (v.imageUrl === null || typeof v.imageUrl === 'string') &&
     (PRODUCT_SIZES as readonly unknown[]).includes(v.size) &&
+    (v.oneSize === undefined || v.oneSize === true) &&
     isMoney(v.basePriceVnd) &&
     isMoney(v.sizeDeltaVnd) &&
     Number.isInteger(v.quantity) &&

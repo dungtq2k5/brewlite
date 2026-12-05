@@ -38,7 +38,7 @@
     "READY": "Đã báo xong #{{no}}",
     "COMPLETED": "Đã giao #{{no}}",
     "action": "Hoàn tác",
-    "label": "Hoàn tác, gửi sau {{count}} giây"
+    "label": ", gửi sau {{count}} giây"
   },
   "moved": "Người khác đã chuyển đơn này",
   "moveFailed": "Không chuyển được #{{no}}. Đơn vẫn ở chỗ cũ.",
@@ -120,5 +120,12 @@
     },
     "empty": "Chưa có gì để hiện",
     "price": "Giá"
+  },
+  "board": {
+    "size": {
+      "S": "Nhỏ",
+      "M": "Vừa",
+      "L": "Lớn"
+    }
   }
 }

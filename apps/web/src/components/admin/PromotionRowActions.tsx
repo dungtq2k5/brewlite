@@ -14,7 +14,8 @@ export function PromotionRowActions({ id, deleted }: Readonly<{ id: string; dele
   const message = useAdminError();
   const [error, setError] = useState<string | null>(null);
   const [, start] = useTransition();
-  const link = 'inline-flex min-h-11 items-center px-2 text-sm font-semibold underline';
+  const link =
+    'text-primary inline-flex min-h-11 items-center px-2 text-sm font-semibold underline';
 
   if (!deleted) {
     return (

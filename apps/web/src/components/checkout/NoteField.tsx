@@ -14,8 +14,9 @@ export function NoteField({
   const nearLimit = value.length >= 160;
   return (
     <div>
-      <label htmlFor={id} className="mb-1 block text-sm font-semibold">
-        {t('note.label')} <span className="font-normal opacity-70">{t('note.optional')}</span>
+      <label htmlFor={id} className="mb-1.5 block text-sm font-semibold">
+        {t('note.label')}{' '}
+        <span className="text-base-content/72 ms-0.5 font-normal">{t('note.optional')}</span>
       </label>
       <textarea
         id={id}
@@ -24,7 +25,7 @@ export function NoteField({
         maxLength={ORDER_NOTE_MAX_LENGTH}
         rows={3}
         placeholder={t('note.placeholder')}
-        className="textarea w-full"
+        className="textarea border-base-content/50 focus:outline-primary h-22 min-h-22 w-full px-3.5 py-2.5 text-base leading-6 focus:border-transparent focus:outline-2 focus:outline-offset-[-2px]"
       />
       {nearLimit && (
         <p className="mt-1 text-right text-xs tabular-nums" aria-live="polite">

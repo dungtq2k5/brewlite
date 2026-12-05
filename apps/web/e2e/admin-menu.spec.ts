@@ -19,7 +19,7 @@ const created = { products: [] as string[], categories: [] as string[], toppings
 
 async function asAdmin(page: Page) {
   await signIn(page, 'admin@brewlite.test', seedPassword());
-  await expect(page.getByRole('button', { name: 'Open account menu' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'account menu' })).toBeVisible();
 }
 
 async function list(path: string, token: string): Promise<Row[]> {
@@ -52,7 +52,7 @@ const pair = async (page: Page, legend: RegExp, en: string, vi: string) => {
 
 test('staff are sent away from /admin/*', async ({ page }) => {
   await signIn(page, 'staff@brewlite.test', seedPassword());
-  await expect(page.getByRole('button', { name: 'Open account menu' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'account menu' })).toBeVisible();
   for (const path of ['/admin/categories', '/admin/products', '/admin/toppings']) {
     await page.goto(path);
     await expect(page).toHaveURL(/localhost:\d+\/$/);
@@ -181,18 +181,26 @@ test('products: create with sizes and a topping, edit, unsaved prompt, delete, r
   await page.goto('/admin/products/new');
   await expect(page.getByRole('heading', { name: 'New product' })).toBeVisible();
 
-  // An empty form says what is missing and sends nothing.
-  await page.getByLabel('Base price (₫)').fill('30000');
-  await page.getByRole('button', { name: 'Save changes' }).click();
+  // An empty form says what is missing and sends nothing: no category or price is preset.
+  await page.getByRole('button', { name: 'Create product' }).click();
   await expect(page.getByRole('alert').filter({ hasText: 'to fix before saving' })).toBeVisible();
+  await expect(page.getByText('Choose a category.')).toBeVisible();
+  await expect(page.getByText('Enter a base price.')).toBeVisible();
 
+  await page.getByLabel('Category').selectOption({ label: 'Coffee' });
+  await page.getByLabel('Base price (₫)').fill('30000');
   await pair(page, /^Name/, name('prod'), `vi ${name('prod')}`);
   await page.getByRole('checkbox', { name: 'S', exact: true }).check();
   await page.getByRole('checkbox', { name: 'L', exact: true }).check();
   await page.getByLabel('Price change L').fill('10000');
   await expect(page.getByText('₫40,000')).toBeVisible();
+  // Grouped once the field is left; the raw digits again while typing.
+  await page.getByLabel('Price change L').blur();
+  await expect(page.getByLabel('Price change L')).toHaveValue('10,000');
+  await page.getByLabel('Price change L').focus();
+  await expect(page.getByLabel('Price change L')).toHaveValue('10000');
   await page.getByRole('checkbox', { name: new RegExp(name('ptop')) }).check();
-  await page.getByRole('button', { name: 'Save changes' }).click();
+  await page.getByRole('button', { name: 'Create product' }).click();
 
   await expect(page).toHaveURL(/\/admin\/products\/[0-9a-f-]{36}\?notice=created/);
   await expect(page.getByText('Product created')).toBeVisible();
@@ -218,11 +226,23 @@ test('products: create with sizes and a topping, edit, unsaved prompt, delete, r
   await expect(page.getByText(/was deleted meanwhile/)).toBeVisible();
   await expect(page.getByLabel('Base price (₫)')).toHaveValue('33000');
 
-  // Delete and restore.
-  await page.getByRole('button', { name: 'Delete', exact: true }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click();
-  await expect(page).toHaveURL(/\/admin\/products$/);
+  // Delete and restore — from the deleted list, then (deleted again) from its page.
+  const remove = async () => {
+    await page.getByRole('button', { name: 'Delete product' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click();
+    await expect(page).toHaveURL(/\/admin\/products$/);
+  };
+  await remove();
   // Earlier runs leave deleted rows behind, so look for this one by name.
+  await page.goto(`/admin/products?deleted=true&q=${name('prod')}`);
+  await page.getByRole('button', { name: `Restore ${name('prod')}` }).click();
+  await expect(page.getByRole('button', { name: `Restore ${name('prod')}` })).toHaveCount(0);
+  await page.goto(`/admin/products?q=${name('prod')}`);
+  await page
+    .getByRole('link', { name: name('prod') })
+    .first()
+    .click();
+  await remove();
   await page.goto(`/admin/products?deleted=true&q=${name('prod')}`);
   await page
     .getByRole('link', { name: name('prod') })
@@ -281,6 +301,7 @@ const PNG = makePng(16, 16);
 async function newProduct(page: Page, label: string) {
   await page.goto('/admin/products/new');
   await pair(page, /^Name/, name(label), `vi ${name(label)}`);
+  await page.getByLabel('Category').selectOption({ label: 'Coffee' });
   await page.getByLabel('Base price (₫)').fill('30000');
   await page.getByRole('checkbox', { name: 'S', exact: true }).check();
 }
@@ -307,7 +328,7 @@ test('photo: exactly 2 MB uploads; over 2 MB and a wrong type are refused before
     buffer: makePng(835, 835),
   });
   await expect(page.getByText('Will upload when you save.')).toBeVisible();
-  await page.getByRole('button', { name: 'Save changes' }).click();
+  await page.getByRole('button', { name: 'Create product' }).click();
   await expect(page).toHaveURL(/\/admin\/products\/[0-9a-f-]{36}\?notice=created/);
   await expect(page.getByText('Product created')).toBeVisible();
   await expect(page.getByRole('img', { name: '' }).first()).toBeVisible();
@@ -330,7 +351,7 @@ test('a new product whose photo the API refuses is still created, and the photo 
     mimeType: 'image/png',
     buffer: Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64'),
   });
-  await page.getByRole('button', { name: 'Save changes' }).click();
+  await page.getByRole('button', { name: 'Create product' }).click();
   await expect(page).toHaveURL(/\/admin\/products\/[0-9a-f-]{36}\?notice=photoFailed/);
   await expect(
     page.getByText('The photo did not upload. Retry it from the Photo section.'),

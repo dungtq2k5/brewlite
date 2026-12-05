@@ -11,11 +11,15 @@ export async function Header({ me }: Readonly<{ me: MeResponseDto | null }>) {
   const { t } = await getT('common');
   return (
     <header className="border-base-300 bg-base-100 sticky top-0 z-30 border-b pt-[env(safe-area-inset-top)]">
-      <div className="mx-auto flex max-w-280 items-center gap-1 px-4">
+      <div className="mx-auto flex h-15 max-w-288 items-center pr-2 pl-3.5 lg:h-18 lg:px-4">
         <Logo />
-        <div className="ml-auto flex items-center gap-1 sm:gap-3">
+        <div className="ml-auto flex items-center gap-0.5 lg:gap-2">
           <LanguageSwitch />
-          <CartButton />
+          {/* The cart sits before the account control on a phone and after it from `lg`, as drawn
+              (D09). One copy shows at each width, so the focus order is the visual order. */}
+          <div className="flex lg:hidden">
+            <CartButton />
+          </div>
           {me ? (
             <AccountMenu
               user={{ fullName: me.fullName, email: me.email, permissions: me.permissions }}
@@ -25,6 +29,9 @@ export async function Header({ me }: Readonly<{ me: MeResponseDto | null }>) {
               {t('header.signIn')}
             </Link>
           )}
+          <div className="hidden lg:flex">
+            <CartButton />
+          </div>
         </div>
       </div>
     </header>

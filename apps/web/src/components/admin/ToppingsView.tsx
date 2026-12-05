@@ -15,10 +15,12 @@ import {
 import { formatVnd, localized } from '@/i18n/format';
 import type { Locale } from '@/i18n/settings';
 import { checkPair, type PairIssue } from '@/lib/admin/bilingual';
-import { Alert } from '../Alert';
+import { Notice } from '../Notice';
 import { AdminConfirmDialog } from './AdminConfirmDialog';
 import { AdminTable, Td, Th } from './AdminTable';
 import { BilingualField } from './BilingualField';
+import { PageHeader } from './PageHeader';
+import { deletedChip, Pill, rowAction } from './Pill';
 import { useAdminError } from './useAdminError';
 
 type Topping = AdminToppingResponseDto;
@@ -28,7 +30,8 @@ function ToppingDialog({
   onClose,
   onSaved,
 }: Readonly<{ topping?: Topping; onClose: () => void; onSaved: () => void }>) {
-  const { t } = useTranslation('admin');
+  const { t, i18n } = useTranslation('admin');
+  const locale = i18n.language as Locale;
   const message = useAdminError();
   const [name, setName] = useState({ en: topping?.name.en ?? '', vi: topping?.name.vi ?? '' });
   const [price, setPrice] = useState(topping ? String(topping.priceVnd) : '');
@@ -67,6 +70,7 @@ function ToppingDialog({
       confirmLabel={topping ? t('action.save') : t('topping.create')}
       keepLabel={t('action.cancel')}
       tone="primary"
+      size="form"
       pending={pending}
       error={error}
       onConfirm={submit}
@@ -81,15 +85,21 @@ function ToppingDialog({
         issues={issues}
         serverErrors={serverErrors}
       />
-      <label className="flex flex-col gap-1">
-        <span className="font-medium">{t('topping.price')}</span>
+      <label className="flex flex-col gap-1.5">
+        <span className="text-sm font-semibold">{t('topping.price')}</span>
         <input
           inputMode="numeric"
           value={price}
           aria-invalid={priceError || undefined}
           onChange={(e) => setPrice(e.target.value.replace(/\D/g, ''))}
-          className={`input w-40 ${priceError ? 'border-error' : ''}`}
+          className={`input w-50 text-[15px] ${priceError ? 'input-error' : ''}`}
         />
+        {/* Frame 98:2437: what the menu will print, under the number typed. */}
+        {price !== '' && (
+          <span className="text-base-content/72 text-[13px] leading-[18px]">
+            {t('editor.shownAs', { price: formatVnd(Number(price), locale) })}
+          </span>
+        )}
       </label>
     </AdminConfirmDialog>
   );
@@ -142,81 +152,82 @@ export function ToppingsView({
     setRemoveError(message(result.code, result.details));
   };
 
-  const link = 'min-h-11 px-2 text-sm font-semibold underline';
+  const link = `${rowAction} text-primary`;
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold">{t('topping.title')}</h1>
-          <p className="text-base-content/80">{t('topping.intro')}</p>
-        </div>
-        {!deleted && (
-          <button
-            type="button"
-            className="btn btn-primary min-h-11"
-            onClick={() => setEditing('new')}
-          >
-            {t('topping.new')}
-          </button>
-        )}
-      </div>
+    <div className="flex flex-col gap-5">
+      <PageHeader title={t('topping.title')} intro={t('topping.intro')}>
+        <button
+          type="button"
+          className="btn btn-primary min-h-11"
+          onClick={() => setEditing('new')}
+        >
+          {t('topping.new')}
+        </button>
+      </PageHeader>
       <div>
         <Link
           href={deleted ? '/admin/toppings' : '/admin/toppings?deleted=true'}
           replace
-          aria-pressed={deleted}
-          className={`inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-medium ${
-            deleted ? 'bg-neutral text-neutral-content border-neutral' : 'border-base-300'
-          }`}
+          aria-current={deleted ? 'true' : undefined}
+          className={deletedChip(deleted)}
         >
           {t('list.deleted')}
         </Link>
       </div>
-      {notice && <Alert type="error">{notice}</Alert>}
+      {notice && (
+        <div role="alert">
+          <Notice type="error">{notice}</Notice>
+        </div>
+      )}
 
       {toppings.length === 0 ? (
         <p className="border-base-300 rounded-box border px-4 py-10 text-center">
           {deleted ? t('topping.noneDeleted') : t('topping.none')}
         </p>
       ) : (
-        <AdminTable caption={t('topping.title')}>
+        <AdminTable caption={t('topping.title')} rows="fit">
           <thead>
             <tr>
               <Th>{t('topping.cols.name')}</Th>
-              <Th className="text-right">{t('topping.cols.price')}</Th>
-              <Th>{t('topping.cols.status')}</Th>
-              <Th>
+              <Th className="w-[132px] text-right">{t('topping.cols.price')}</Th>
+              <Th className="w-[212px]">{t('topping.cols.status')}</Th>
+              <Th className="w-[172px]">
                 <span className="sr-only">{t('action.edit')}</span>
               </Th>
             </tr>
           </thead>
-          <tbody>
+          <tbody className="text-[15px] leading-[22px]">
             {toppings.map((topping) => {
               const name = localized(topping.name, locale);
               const available = switches[topping.id] ?? topping.isAvailable;
               return (
                 <tr key={topping.id}>
                   <Td>
-                    <p className="font-semibold">{name}</p>
-                    <p className="text-base-content/60 text-sm">{localized(topping.name, other)}</p>
+                    {/* A deleted row's name is dimmed in the frame (60 %); 72 % keeps 4.5:1. */}
+                    <p className={`font-semibold ${deleted ? 'text-base-content/72' : ''}`}>
+                      {name}
+                    </p>
+                    <p className="text-base-content/72 text-[13px] leading-[18px]">
+                      {localized(topping.name, other)}
+                    </p>
                   </Td>
                   <Td className="text-right tabular-nums">{formatVnd(topping.priceVnd, locale)}</Td>
                   <Td>
                     {deleted ? (
-                      <span className="bg-base-200 rounded-full px-3 py-1 text-sm font-semibold">
+                      <Pill fill="bg-base-200" dot="bg-base-content">
                         {t('status.deleted')}
-                      </span>
+                      </Pill>
                     ) : (
                       <label className="flex min-h-11 items-center gap-3">
                         <input
                           type="checkbox"
                           role="switch"
-                          className="toggle toggle-success"
+                          className="toggle toggle-primary"
                           aria-label={`${t('topping.available')}, ${name}`}
                           checked={available}
                           onChange={(e) => flip(topping, e.target.checked)}
                         />
-                        <span className="text-sm font-medium">
+                        <span className="text-base">
                           {available ? t('topping.available') : t('topping.unavailable')}
                         </span>
                       </label>
@@ -238,13 +249,13 @@ export function ToppingsView({
                         {t('action.restore')}
                       </button>
                     ) : (
-                      <>
+                      <span className="inline-flex gap-2">
                         <button type="button" className={link} onClick={() => setEditing(topping)}>
                           {t('action.edit')}
                         </button>
                         <button
                           type="button"
-                          className={`${link} text-error`}
+                          className={`${rowAction} text-error`}
                           onClick={() => {
                             setRemoveError(null);
                             setRemoving(topping);
@@ -252,7 +263,7 @@ export function ToppingsView({
                         >
                           {t('action.delete')}
                         </button>
-                      </>
+                      </span>
                     )}
                   </Td>
                 </tr>

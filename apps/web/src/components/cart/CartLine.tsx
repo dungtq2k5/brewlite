@@ -1,7 +1,8 @@
 'use client';
 
-import { Trash2 } from 'lucide-react';
+import { CircleAlert, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { MAX_QTY_PER_LINE } from '@brewlite/contracts';
 import { formatVnd, localized } from '@/i18n/format';
 import type { Locale } from '@/i18n/settings';
 import { lineTotalVnd, unitPriceVnd, type CartLine as Line } from '@/lib/cart/cart';
@@ -35,7 +36,10 @@ export function CartLine({
   const locale = i18n.language as Locale;
   const name = localized(line.name, locale);
   const toppings = line.toppings.map((tp) => localized(tp.name, locale)).join(', ');
-  const details = [t(`menu:product.size.name.${line.size}`), toppings].filter(Boolean).join(' · ');
+  const sizeName = line.oneSize
+    ? t('menu:product.size.oneSize')
+    : t(`menu:product.size.name.${line.size}`);
+  const details = [sizeName, toppings].filter(Boolean).join(' · ');
   const prices =
     pricing === 'cart'
       ? { unit: unitPriceVnd(line), total: lineTotalVnd(line) }
@@ -44,67 +48,86 @@ export function CartLine({
         : { unit: pricing.unitPriceVnd, total: pricing.lineTotalVnd };
 
   return (
-    <li className="border-base-300 flex gap-3 border-b py-4 last:border-b-0">
-      <div
-        className={`rounded-box size-16 shrink-0 overflow-hidden ${unavailable ? 'opacity-50' : ''}`}
-      >
-        <ProductImage imageUrl={line.imageUrl} name={name} variant={line.noPhoto} iconSize={28} />
-      </div>
-      <div className="min-w-0 flex-1">
-        <div className="flex items-start justify-between gap-2">
-          <p className={`font-semibold ${unavailable ? 'text-base-content/60' : ''}`}>{name}</p>
-          {!unavailable && (
-            <button
-              type="button"
-              onClick={onRemove}
-              aria-label={t('cart:line.removeLabel', { name })}
-              className="-mt-2 -mr-2 grid size-11 shrink-0 place-items-center rounded-full"
-            >
-              <Trash2 aria-hidden size={20} />
-            </button>
-          )}
+    <li>
+      <div className="border-base-300 flex items-start gap-3 border-b py-4">
+        <div
+          className={`size-16 shrink-0 overflow-hidden rounded-xl ${unavailable ? 'opacity-50' : ''}`}
+        >
+          <ProductImage imageUrl={line.imageUrl} name={name} variant={line.noPhoto} iconSize={28} />
         </div>
-        <p className={`text-sm ${unavailable ? 'text-base-content/60' : 'text-base-content/80'}`}>
-          {details}
-        </p>
-        {unavailable ? (
-          <div className="mt-2">
-            <div className="bg-error/10 text-error rounded-field flex items-center justify-between gap-3 px-3 py-2 text-sm font-medium">
-              <span>{unavailableText(t, unavailable, line, locale)}</span>
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <div className="flex items-start gap-2">
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <p
+                className={`text-base leading-6 font-semibold ${unavailable ? 'text-base-content/72' : ''}`}
+              >
+                {name}
+              </p>
+              <p className="text-base-content/72 text-sm leading-5">{details}</p>
+              {!unavailable && prices && (
+                <p className="text-base-content/72 text-[13px] leading-[18px]">
+                  {t('cart:line.each', { price: formatVnd(prices.unit, locale) })}
+                </p>
+              )}
+            </div>
+            {!unavailable && (
               <button
                 type="button"
                 onClick={onRemove}
                 aria-label={t('cart:line.removeLabel', { name })}
-                className="min-h-11 font-semibold whitespace-nowrap underline"
+                className="grid size-11 shrink-0 place-items-center rounded-full"
               >
-                {t('cart:line.remove')}
+                <Trash2 aria-hidden size={20} />
               </button>
-            </div>
-            <p className="mt-1 text-xs">{t('cart:unavailable.notCounted')}</p>
+            )}
           </div>
-        ) : (
-          <>
-            {prices && (
-              <p className="text-xs">
-                {t('cart:line.each', { price: formatVnd(prices.unit, locale) })}
+          {unavailable ? (
+            <div>
+              <div className="bg-error/8 text-error flex items-center gap-2 rounded-[10px] pr-1 pl-2.5">
+                <CircleAlert aria-hidden size={18} className="shrink-0" />
+                <span className="min-w-0 flex-1 py-2 text-sm font-medium">
+                  {unavailableText(t, unavailable, line, locale)}
+                </span>
+                <button
+                  type="button"
+                  onClick={onRemove}
+                  aria-label={t('cart:line.removeLabel', { name })}
+                  className="min-h-11 px-3 text-[15px] leading-[22px] font-semibold whitespace-nowrap underline"
+                >
+                  {t('cart:line.remove')}
+                </button>
+              </div>
+              <p className="text-base-content/72 mt-1 text-[13px] leading-[18px] font-medium">
+                {t('cart:unavailable.notCounted')}
               </p>
-            )}
-            <div className="mt-2 flex items-center justify-between">
-              <QuantityStepper value={line.quantity} onChange={onQuantity} name={name} />
-              {prices && (
-                <span className="font-bold tabular-nums">{formatVnd(prices.total, locale)}</span>
-              )}
             </div>
-            {stockLeft !== undefined && (
-              <p role="alert" className="text-error mt-1 text-sm font-medium">
-                {stockLeft > 0
-                  ? t('checkout:refusal.stockLeft', { available: stockLeft })
-                  : t('checkout:refusal.stockNone')}
-              </p>
-            )}
-          </>
-        )}
+          ) : (
+            <>
+              <div className="flex items-center justify-between">
+                <QuantityStepper value={line.quantity} onChange={onQuantity} name={name} />
+                {prices && (
+                  <span className="text-base leading-6 font-bold tabular-nums">
+                    {formatVnd(prices.total, locale)}
+                  </span>
+                )}
+              </div>
+              {line.quantity >= MAX_QTY_PER_LINE && (
+                <p className="text-base-content/72 text-[13px] leading-[18px] font-medium">
+                  {t('menu:product.quantity.max', { max: MAX_QTY_PER_LINE })}
+                </p>
+              )}
+            </>
+          )}
+        </div>
       </div>
+      {stockLeft !== undefined && (
+        <p role="alert" className="text-error flex items-center gap-1.5 py-1.5 text-sm font-medium">
+          <CircleAlert aria-hidden size={16} className="shrink-0" />
+          {stockLeft > 0
+            ? t('checkout:refusal.stockLeft', { available: stockLeft })
+            : t('checkout:refusal.stockNone')}
+        </p>
+      )}
     </li>
   );
 }

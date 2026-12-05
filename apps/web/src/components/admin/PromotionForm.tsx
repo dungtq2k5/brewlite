@@ -1,9 +1,9 @@
 'use client';
 
-import { Lock } from 'lucide-react';
+import { ChevronLeft, CircleAlert, Lock } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useId, useState, useTransition } from 'react';
+import { type ReactNode, useEffect, useId, useState, useTransition } from 'react';
 import { useTranslation } from 'react-i18next';
 import type {
   CreatePromotionDto,
@@ -19,12 +19,15 @@ import {
   vietnamLocalToInstant,
 } from '@brewlite/contracts';
 import { createPromotion, deletePromotion, updatePromotion } from '@/actions/admin/promotions';
-import { formatVnd } from '@/i18n/format';
+import { formatDay, formatVnd } from '@/i18n/format';
 import type { Locale } from '@/i18n/settings';
 import { discountWords } from '@/lib/admin/discount-words';
+import { promotionState } from '@/lib/admin/promotion-state';
 import { clearUnsaved, setUnsaved } from '@/lib/admin/unsaved';
 import { Alert } from '../Alert';
+import { Notice } from '../Notice';
 import { AdminConfirmDialog } from './AdminConfirmDialog';
+import { PromotionBadge } from './PromotionBadge';
 import { useAdminError } from './useAdminError';
 
 interface Fields {
@@ -105,6 +108,9 @@ export function PromotionForm({
   const [f, setF] = useState(initial);
   const [errors, setErrors] = useState<Partial<Record<keyof Fields, string>>>({});
   const [formError, setFormError] = useState<string | null>(null);
+  /** The *n things to fix* banner: after the form's own checks, or the API's taken code. */
+  const [showCount, setShowCount] = useState(false);
+  const [now] = useState(() => new Date());
   const [saved, setSaved] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -156,6 +162,7 @@ export function PromotionForm({
   const submit = () => {
     const found = validate();
     setErrors(found);
+    setShowCount(Object.keys(found).length > 0);
     setFormError(null);
     if (Object.keys(found).length > 0) return;
     start(async () => {
@@ -178,8 +185,10 @@ export function PromotionForm({
           clearUnsaved(key);
           return router.push('/admin/promotions');
         }
-        if (res.code === 'PROMO_CODE_TAKEN')
+        if (res.code === 'PROMO_CODE_TAKEN') {
+          setShowCount(true);
           return setErrors({ code: message(res.code, res.details) });
+        }
         return setFormError(message(res.code, res.details));
       }
       const body: UpdatePromotionDto = {};
@@ -205,10 +214,22 @@ export function PromotionForm({
     });
   };
 
-  const field = (name: keyof Fields) => (errors[name] ? 'border-error' : '');
+  const field = (name: keyof Fields) => (errors[name] ? 'input-error' : ''); // every one is an input
+  const id = (name: keyof Fields) => `${key}-${name}`;
+  const described = (name: keyof Fields) =>
+    errors[name] ? { 'aria-invalid': true, 'aria-describedby': `${id(name)}-err` } : {};
   const err = (name: keyof Fields) =>
-    errors[name] ? <span className="text-error text-sm">{errors[name]}</span> : null;
+    errors[name] ? (
+      <span
+        id={`${id(name)}-err`}
+        className="text-error flex items-center gap-1.5 text-[13px] leading-[18px] font-medium"
+      >
+        <CircleAlert aria-hidden size={16} className="shrink-0" />
+        {errors[name]}
+      </span>
+    ) : null;
   const money = (v: string) => (whole(v) ? formatVnd(Number(v), locale) : '');
+  const errorCount = Object.keys(errors).length;
 
   const previewWhat = (() => {
     const v = Number(f.value);
@@ -224,203 +245,298 @@ export function PromotionForm({
       : words;
   })();
 
-  const card = 'border-base-300 bg-base-100 rounded-box flex flex-col gap-4 border p-6';
-  const lockedRow = (label: string, value: string, mono = false) => (
-    <div className="flex items-center gap-2">
-      <Lock aria-hidden size={16} />
-      <span className="text-base-content/70 w-28 text-sm">{label}</span>
-      <span className={mono ? `${codeFont} font-semibold` : 'font-semibold'}>{value}</span>
+  // The frames' parts (`102:3633`): 24-px cards, 14/600 labels with a quiet 13-px hint beside them.
+  const card = 'border-base-300 bg-base-100 rounded-box flex flex-col gap-3.5 border p-6';
+  const row = 'flex flex-wrap items-start gap-6';
+  const quiet = 'text-base-content/70 ms-1.5 text-[13px] leading-[18px] font-normal';
+  const below = 'text-base-content/70 text-[13px] leading-[18px]';
+  const suffix = 'text-base-content/70 text-sm font-medium';
+  const box = (
+    name: keyof Fields,
+    label: string,
+    hint: string | null,
+    control: ReactNode,
+    under?: ReactNode,
+  ) => (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id(name)} className="text-sm font-semibold">
+        {label}
+        {hint && <span className={quiet}>{hint}</span>}
+      </label>
+      {control}
+      {under}
+      {err(name)}
     </div>
   );
+  /** A field the edit page can't change: the value in a quiet box with a lock (`102:4106`). */
+  const locked = (label: string, value: string, width: string, end?: string, mono = false) => (
+    <div className="flex flex-col gap-1.5">
+      <span className="text-sm font-semibold">{label}</span>
+      <div className={`input bg-base-200 text-base-content/70 ${width}`}>
+        <span className={`min-w-0 flex-1 truncate ${mono ? `${codeFont} font-bold` : ''}`}>
+          {value}
+        </span>
+        <Lock aria-hidden size={16} className="shrink-0" />
+        {end && (
+          <span aria-hidden className={suffix}>
+            {end}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+  const unit = (sign: string) => (
+    <span aria-hidden className={suffix}>
+      {sign}
+    </span>
+  );
+  const [codeRule, codeCase] = t('promo.form.codeHint').split(' · ');
+  const valueLabel = f.type === 'PERCENT' ? t('promo.form.percent') : t('promo.form.amount');
 
   return (
     <form
       noValidate
-      className="flex flex-col gap-4"
+      className="flex flex-col gap-5"
       onSubmit={(e) => {
         e.preventDefault();
         submit();
       }}
     >
-      <Link href="/admin/promotions" className="min-h-11 text-sm font-medium underline">
-        ‹ {t('promo.back')}
+      <Link
+        href="/admin/promotions"
+        className="inline-flex min-h-11 items-center gap-1 self-start text-sm font-medium"
+      >
+        <ChevronLeft aria-hidden size={18} />
+        {t('promo.back')}
       </Link>
-      <h1 className="text-3xl font-bold">{promotion ? promotion.code : t('promo.titleNew')}</h1>
+      <div className="flex items-center justify-between gap-3">
+        <h1 className={`text-3xl font-bold ${promotion ? codeFont : ''}`}>
+          {promotion ? promotion.code : t('promo.titleNew')}
+        </h1>
+        {promotion && <PromotionBadge state={promotionState(promotion, now)} />}
+      </div>
       {saved && <Alert type="success">{t('promo.saved')}</Alert>}
-      {formError && <Alert type="error">{formError}</Alert>}
+      {showCount && errorCount > 0 && (
+        <div role="alert">
+          <Notice type="error">{t('promo.form.fixCount', { count: errorCount })}</Notice>
+        </div>
+      )}
+      {formError && (
+        <div role="alert">
+          <Notice type="error">{formError}</Notice>
+        </div>
+      )}
 
-      <section className={card}>
-        {edit ? (
-          <>
-            {lockedRow(t('promo.form.code'), promotion!.code, true)}
-            {lockedRow(
-              t('promo.form.discount'),
-              `${discountWords(t, locale, promotion!)}${
-                promotion!.minSubtotalVnd > 0
-                  ? ` · ${t('promo.min', { amount: formatVnd(promotion!.minSubtotalVnd, locale) })}`
-                  : ''
-              }`,
-            )}
-            {lockedRow(t('promo.form.starts'), f.starts.replace('T', ' '))}
-            <p className="text-base-content/70 text-sm">{t('promo.locked')}</p>
-          </>
-        ) : (
-          <>
-            <label className="flex flex-col gap-1">
-              <span className="font-medium">{t('promo.form.code')}</span>
+      <section className={card} aria-labelledby={`${key}-s1`}>
+        <div className="flex flex-col gap-0.5">
+          <h2 id={`${key}-s1`} className="text-xl font-bold">
+            {t('promo.form.sectionDiscount')}
+          </h2>
+          {edit && <p className="text-base-content/80 text-sm">{t('promo.locked')}</p>}
+        </div>
+        <div className={row}>
+          {edit
+            ? locked(t('promo.form.code'), promotion!.code, 'w-[280px]', undefined, true)
+            : box(
+                'code',
+                t('promo.form.code'),
+                codeRule ?? null,
+                <input
+                  id={id('code')}
+                  value={f.code}
+                  maxLength={PROMO_CODE_MAX_LENGTH}
+                  {...described('code')}
+                  onChange={(e) =>
+                    set({ code: e.target.value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase() })
+                  }
+                  className={`input w-[280px] font-bold uppercase ${codeFont} ${field('code')}`}
+                />,
+                // The frame drops the case hint while the code is in error.
+                codeCase && !errors.code && <span className={below}>{codeCase}</span>,
+              )}
+          <div className="min-w-64 flex-1">
+            {box(
+              'description',
+              t('promo.form.description'),
+              t('promo.form.descriptionHint'),
               <input
-                value={f.code}
-                maxLength={PROMO_CODE_MAX_LENGTH}
-                aria-invalid={errors.code ? true : undefined}
-                onChange={(e) =>
-                  set({ code: e.target.value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase() })
-                }
-                className={`input w-64 uppercase ${codeFont} ${field('code')}`}
+                id={id('description')}
+                value={f.description}
+                maxLength={PROMO_DESCRIPTION_MAX_LENGTH}
+                {...described('description')}
+                onChange={(e) => set({ description: e.target.value })}
+                className={`input w-full ${field('description')}`}
+              />,
+            )}
+          </div>
+        </div>
+        <fieldset
+          disabled={edit}
+          className={`bg-base-200 rounded-field flex gap-1 self-start p-1 ${edit ? 'opacity-60' : ''}`}
+        >
+          <legend className="sr-only">{t('promo.form.discount')}</legend>
+          {(['PERCENT', 'FIXED'] as const).map((type) => (
+            <label
+              key={type}
+              className="rounded-selector has-[:checked]:bg-base-100 has-[:focus-visible]:outline-primary flex h-10 cursor-pointer items-center px-4 text-sm font-medium has-[:checked]:font-semibold has-[:focus-visible]:outline-2 has-[:disabled]:cursor-default"
+            >
+              <input
+                type="radio"
+                name={`${key}-type`}
+                className="sr-only"
+                checked={f.type === type}
+                onChange={() => set({ type })}
               />
-              <span className="text-base-content/70 text-sm">{t('promo.form.codeHint')}</span>
-              {err('code')}
+              {t(type === 'PERCENT' ? 'promo.form.typePercent' : 'promo.form.typeFixed')}
             </label>
-            <fieldset className="flex flex-col gap-2">
-              <legend className="mb-1 font-medium">{t('promo.form.discount')}</legend>
-              {(['PERCENT', 'FIXED'] as const).map((type) => (
-                <label key={type} className="flex min-h-11 items-center gap-3">
+          ))}
+        </fieldset>
+        <div className={row}>
+          {edit ? (
+            <>
+              {locked(valueLabel, f.value, 'w-[140px]', f.type === 'PERCENT' ? '%' : '₫')}
+              {f.type === 'PERCENT' && locked(t('promo.form.cap'), f.cap, 'w-[200px]', '₫')}
+              {locked(t('promo.form.minSubtotal'), f.min, 'w-[200px]', '₫')}
+            </>
+          ) : (
+            <>
+              {box(
+                'value',
+                valueLabel,
+                null,
+                <div className={`input w-[140px] ${field('value')}`}>
                   <input
-                    type="radio"
-                    name={`${key}-type`}
-                    className="radio"
-                    checked={f.type === type}
-                    onChange={() => set({ type })}
-                  />
-                  {t(type === 'PERCENT' ? 'promo.form.typePercent' : 'promo.form.typeFixed')}
-                </label>
-              ))}
-              <div className="flex flex-wrap gap-4">
-                <label className="flex flex-col gap-1">
-                  <span className="text-sm">
-                    {f.type === 'PERCENT' ? t('promo.form.percent') : t('promo.form.amount')}
-                  </span>
-                  <input
+                    id={id('value')}
                     inputMode="numeric"
                     value={f.value}
-                    aria-invalid={errors.value ? true : undefined}
+                    {...described('value')}
                     onChange={(e) => set({ value: e.target.value.replace(/\D/g, '') })}
-                    className={`input w-32 ${field('value')}`}
+                    className="min-w-0 grow"
                   />
-                  {err('value')}
-                </label>
-                {f.type === 'PERCENT' && (
-                  <label className="flex flex-col gap-1">
-                    <span className="text-sm">{t('promo.form.cap')}</span>
+                  {unit(f.type === 'PERCENT' ? '%' : '₫')}
+                </div>,
+              )}
+              {f.type === 'PERCENT' &&
+                box(
+                  'cap',
+                  t('promo.form.cap'),
+                  t('bilingual.optional'),
+                  <div className={`input w-[200px] ${field('cap')}`}>
                     <input
+                      id={id('cap')}
                       inputMode="numeric"
                       value={f.cap}
-                      aria-invalid={errors.cap ? true : undefined}
+                      {...described('cap')}
                       onChange={(e) => set({ cap: e.target.value.replace(/\D/g, '') })}
-                      className={`input w-40 ${field('cap')}`}
+                      className="min-w-0 grow"
                     />
-                    <span className="text-base-content/70 text-sm">{money(f.cap)}</span>
-                    {err('cap')}
-                  </label>
+                    {unit('₫')}
+                  </div>,
+                  money(f.cap) && (
+                    <span className={below}>
+                      {t('promo.form.capHint', { amount: money(f.cap) })}
+                    </span>
+                  ),
                 )}
-              </div>
-            </fieldset>
-            <label className="flex flex-col gap-1">
-              <span className="font-medium">{t('promo.form.minSubtotal')}</span>
-              <input
-                inputMode="numeric"
-                value={f.min}
-                aria-invalid={errors.min ? true : undefined}
-                onChange={(e) => set({ min: e.target.value.replace(/\D/g, '') })}
-                className={`input w-40 ${field('min')}`}
-              />
-              <span className="text-base-content/70 text-sm">{t('promo.form.minHint')}</span>
-              {err('min')}
-            </label>
-          </>
+              {box(
+                'min',
+                t('promo.form.minSubtotal'),
+                null,
+                <div className={`input w-[200px] ${field('min')}`}>
+                  <input
+                    id={id('min')}
+                    inputMode="numeric"
+                    value={f.min}
+                    {...described('min')}
+                    onChange={(e) => set({ min: e.target.value.replace(/\D/g, '') })}
+                    className="min-w-0 grow"
+                  />
+                  {unit('₫')}
+                </div>,
+                <span className={below}>{t('promo.form.minHint')}</span>,
+              )}
+            </>
+          )}
+        </div>
+        {previewWhat && (
+          <p
+            className="bg-secondary text-secondary-content self-start rounded-[10px] px-3 py-2 text-sm font-semibold"
+            aria-live="polite"
+          >
+            {t('promo.form.preview', { what: previewWhat })}
+          </p>
         )}
-        <label className="flex flex-col gap-1">
-          <span className="font-medium">
-            {t('promo.form.description')}{' '}
-            <span className="text-base-content/70 text-sm font-normal">
-              {t('promo.form.descriptionHint')}
-            </span>
-          </span>
-          <input
-            value={f.description}
-            maxLength={PROMO_DESCRIPTION_MAX_LENGTH}
-            onChange={(e) => set({ description: e.target.value })}
-            className={`input w-full ${field('description')}`}
-          />
-          {err('description')}
-        </label>
       </section>
 
-      <section className={card}>
-        <div className="flex flex-wrap gap-4">
-          {!edit && (
-            <label className="flex flex-col gap-1">
-              <span className="font-medium">
-                {t('promo.form.starts')}{' '}
-                <span className="text-base-content/70 text-sm font-normal">
-                  {t('promo.form.vnTime')}
-                </span>
-              </span>
-              <input
-                type="datetime-local"
-                value={f.starts}
-                aria-invalid={errors.starts ? true : undefined}
-                onChange={(e) => set({ starts: e.target.value })}
-                className={`input ${field('starts')}`}
-              />
-              {err('starts')}
-            </label>
-          )}
-          <label className="flex flex-col gap-1">
-            <span className="font-medium">
-              {t('promo.form.ends')}{' '}
-              <span className="text-base-content/70 text-sm font-normal">
-                {t('promo.form.vnTime')}
-              </span>
-            </span>
+      <section className={card} aria-labelledby={`${key}-s2`}>
+        <div className="flex flex-col gap-0.5">
+          <h2 id={`${key}-s2`} className="text-xl font-bold">
+            {t('promo.form.sectionWhen')}
+          </h2>
+          <p className="text-base-content/80 text-sm">{t('promo.form.vnTime')}</p>
+        </div>
+        <div className={row}>
+          {edit
+            ? locked(
+                t('promo.form.starts'),
+                `${formatDay(promotion!.startsAt, locale, true)}, ${f.starts.slice(11)}`,
+                'w-60',
+              )
+            : box(
+                'starts',
+                t('promo.form.starts'),
+                null,
+                <input
+                  id={id('starts')}
+                  type="datetime-local"
+                  value={f.starts}
+                  {...described('starts')}
+                  onChange={(e) => set({ starts: e.target.value })}
+                  className={`input w-60 ${field('starts')}`}
+                />,
+              )}
+          {box(
+            'ends',
+            t('promo.form.ends'),
+            null,
             <input
+              id={id('ends')}
               type="datetime-local"
               value={f.ends}
-              aria-invalid={errors.ends ? true : undefined}
+              {...described('ends')}
               onChange={(e) => set({ ends: e.target.value })}
-              className={`input ${field('ends')}`}
-            />
-            {err('ends')}
-          </label>
+              className={`input w-60 ${field('ends')}`}
+            />,
+          )}
         </div>
-        <div className="flex flex-wrap gap-4">
+        <div className={row}>
           {(
             [
               ['maxUses', 'promo.form.maxUses'],
               ['perUser', 'promo.form.perUser'],
             ] as const
           ).map(([name, label]) => (
-            <label key={name} className="flex flex-col gap-1">
-              <span className="font-medium">
-                {t(label)}{' '}
-                <span className="text-base-content/70 text-sm font-normal">
-                  {t('promo.form.unlimited')}
-                </span>
-              </span>
-              <input
-                inputMode="numeric"
-                value={f[name]}
-                aria-invalid={errors[name] ? true : undefined}
-                onChange={(e) => set({ [name]: e.target.value.replace(/\D/g, '') })}
-                className={`input w-40 ${field(name)}`}
-              />
-              {err(name)}
-            </label>
+            <div key={name}>
+              {box(
+                name,
+                t(label),
+                t('promo.form.unlimited'),
+                <input
+                  id={id(name)}
+                  inputMode="numeric"
+                  value={f[name]}
+                  {...described(name)}
+                  onChange={(e) => set({ [name]: e.target.value.replace(/\D/g, '') })}
+                  className={`input w-40 ${field(name)}`}
+                />,
+              )}
+            </div>
           ))}
         </div>
-        <label className="flex min-h-11 items-center gap-3">
+        <label className="flex min-h-11 cursor-pointer items-center gap-3 self-start">
           <input
             type="checkbox"
-            className="checkbox"
+            className="toggle bg-base-content/45 text-base-100 checked:bg-primary checked:text-base-100 focus-visible:outline-primary border-0 [--size:1.625rem]"
             checked={f.active}
             onChange={(e) => set({ active: e.target.checked })}
           />
@@ -428,26 +544,6 @@ export function PromotionForm({
         </label>
       </section>
 
-      {previewWhat && (
-        <p className="bg-secondary rounded-box px-4 py-3 font-medium" aria-live="polite">
-          {t('promo.form.preview', { what: previewWhat })}
-        </p>
-      )}
-
-      {promotion && (
-        <section className={card}>
-          <button
-            type="button"
-            className="btn btn-outline btn-error min-h-11 self-start"
-            onClick={() => {
-              setDeleteError(null);
-              setConfirmDelete(true);
-            }}
-          >
-            {t('action.delete')}
-          </button>
-        </section>
-      )}
       {confirmDelete && promotion && (
         <AdminConfirmDialog
           title={t('promo.deleteTitle', { code: promotion.code })}
@@ -469,17 +565,32 @@ export function PromotionForm({
         />
       )}
 
-      <div className="flex gap-3">
-        <button
-          type="submit"
-          className="btn btn-primary min-h-11"
-          disabled={pending || (edit && !changed)}
-        >
-          {pending ? t('action.saving') : edit ? t('action.save') : t('promo.create')}
-        </button>
-        <Link href="/admin/promotions" className="btn btn-ghost min-h-11">
-          {t('action.cancel')}
-        </Link>
+      {/* Delete on its own at the left; Cancel then the main action at the right (`102:4106`). */}
+      <div className="flex flex-wrap items-center gap-2.5">
+        {promotion && (
+          <button
+            type="button"
+            className="btn btn-ghost text-error min-h-11"
+            onClick={() => {
+              setDeleteError(null);
+              setConfirmDelete(true);
+            }}
+          >
+            {t('action.delete')}
+          </button>
+        )}
+        <div className="ms-auto flex gap-2.5">
+          <Link href="/admin/promotions" className="btn btn-ghost min-h-11">
+            {t('action.cancel')}
+          </Link>
+          <button
+            type="submit"
+            className="btn btn-primary min-h-11"
+            disabled={pending || (edit && !changed)}
+          >
+            {pending ? t('action.saving') : edit ? t('promo.saveChanges') : t('promo.create')}
+          </button>
+        </div>
       </div>
     </form>
   );

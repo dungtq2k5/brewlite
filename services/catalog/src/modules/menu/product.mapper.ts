@@ -26,6 +26,9 @@ export const PRODUCT_DETAIL_SELECT = {
   sizes: { select: { size: true, priceDeltaVnd: true } },
   toppings: {
     where: { topping: { deletedAt: null, isAvailable: true } },
+    // A stable order (the toppings' creation order): without one, Postgres returns the join's
+    // physical order, and switching a topping off and on reshuffles the product page.
+    orderBy: { toppingId: 'asc' },
     select: { topping: { select: { id: true, nameEn: true, nameVi: true, priceVnd: true } } },
   },
 } satisfies Prisma.ProductSelect;

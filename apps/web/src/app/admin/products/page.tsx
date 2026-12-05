@@ -6,6 +6,9 @@ import {
 } from '@brewlite/api-client';
 import { AdminTable, Td, Th } from '@/components/admin/AdminTable';
 import { FilterBar } from '@/components/admin/FilterBar';
+import { PageHeader } from '@/components/admin/PageHeader';
+import { ProductRestoreArea, ProductRestoreButton } from '@/components/admin/ProductRestore';
+import { Pill, rowAction } from '@/components/admin/Pill';
 import { Pagination } from '@/components/admin/Pagination';
 import { TableState } from '@/components/admin/TableState';
 import { ProductImage } from '@/components/menu/ProductImage';
@@ -72,18 +75,19 @@ export default async function ProductsPage({
   const filtered = Boolean(q || deleted || categoryId);
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold">{t('product.title')}</h1>
-          <p className="text-base-content/80">
-            {t('product.count', { products: total, categories: categories.length })}
-          </p>
-        </div>
+    <div className="flex flex-col gap-5">
+      <PageHeader
+        title={t('product.title')}
+        intro={
+          deleted
+            ? t('product.countDeleted', { products: total }) // `98:1528`: no live category count here
+            : t('product.count', { products: total, categories: categories.length })
+        }
+      >
         <Link href="/admin/products/new" className="btn btn-primary min-h-11">
           {t('product.new')}
         </Link>
-      </div>
+      </PageHeader>
 
       <FilterBar
         current={current}
@@ -120,20 +124,24 @@ export default async function ProductsPage({
           }
         />
       ) : (
-        <>
-          <AdminTable caption={t('product.title')}>
+        <ProductRestoreArea>
+          <AdminTable caption={t('product.title')} rows="fit">
             <thead>
               <tr>
                 <Th>{t('product.cols.name')}</Th>
-                <Th className="hidden min-[1280px]:table-cell">{t('product.cols.category')}</Th>
-                <Th className="text-right">{t('product.cols.price')}</Th>
-                <Th>{t('product.cols.sees')}</Th>
-                <Th>
-                  <span className="sr-only">{t('action.edit')}</span>
+                <Th className="hidden w-[132px] min-[1280px]:table-cell">
+                  {t('product.cols.category')}
+                </Th>
+                <Th className="w-[122px] text-right">{t('product.cols.price')}</Th>
+                <Th className="w-[202px]">{t('product.cols.sees')}</Th>
+                <Th className="w-[92px]">
+                  <span className="sr-only">
+                    {deleted ? t('action.restore') : t('action.edit')}
+                  </span>
                 </Th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="text-[15px] leading-[22px]">
               {rows.map((p) => {
                 const name = localized(p.name, locale);
                 const sees = customerSees(p.isAvailable, p.stockQty);
@@ -141,17 +149,26 @@ export default async function ProductsPage({
                   <tr key={p.id}>
                     <Td>
                       <div className="flex items-center gap-3">
-                        <div className="bg-base-200 size-12 shrink-0 overflow-hidden rounded-lg">
+                        <div className="bg-base-200 size-11 shrink-0 overflow-hidden rounded-[10px]">
                           <ProductImage
                             imageUrl={p.imageUrl}
                             name=""
                             variant={noPhotoVariant(position.get(p.categoryId) ?? 0)}
-                            iconSize={20}
+                            iconSize={22}
                           />
                         </div>
-                        <Link href={`/admin/products/${p.id}`} className="font-semibold underline">
-                          {name}
-                        </Link>
+                        {/* Frame 98:911: the two names, no underline; the name stays the row's link. */}
+                        <div>
+                          <Link
+                            href={`/admin/products/${p.id}`}
+                            className={`font-semibold hover:underline ${deleted ? 'text-base-content/72' : ''}`}
+                          >
+                            {name}
+                          </Link>
+                          <p className="text-base-content/72 text-[13px] leading-[18px]">
+                            {localized(p.name, locale === 'vi' ? 'en' : 'vi')}
+                          </p>
+                        </div>
                       </div>
                     </Td>
                     <Td className="hidden min-[1280px]:table-cell">
@@ -160,26 +177,35 @@ export default async function ProductsPage({
                     <Td className="text-right tabular-nums">{formatVnd(p.basePriceVnd, locale)}</Td>
                     <Td>
                       {deleted ? (
-                        <span className="bg-base-200 rounded-full px-3 py-1 text-sm font-semibold">
+                        <Pill fill="bg-base-200" dot="bg-base-content">
                           {t('status.deleted')}
-                        </span>
+                        </Pill>
+                      ) : sees === 'onSale' ? (
+                        <Pill fill="bg-secondary text-secondary-content" dot="bg-secondary-content">
+                          {t('sees.onSale')}
+                        </Pill>
                       ) : (
-                        <span
-                          className={`rounded-full px-3 py-1 text-sm font-semibold ${
-                            sees === 'onSale' ? 'bg-success/15' : 'bg-base-200'
-                          }`}
-                        >
+                        <Pill fill="bg-neutral text-neutral-content" dot="bg-neutral-content">
                           {t(`sees.${sees}`)}
-                        </span>
+                        </Pill>
                       )}
                     </Td>
                     <Td className="text-right whitespace-nowrap">
-                      <Link
-                        href={`/admin/products/${p.id}`}
-                        className="inline-flex min-h-11 items-center px-2 text-sm font-semibold underline"
-                      >
-                        {t('action.edit')}
-                      </Link>
+                      {/* Frame 98:1528: a deleted row restores from the list. */}
+                      {deleted ? (
+                        <ProductRestoreButton
+                          id={p.id}
+                          name={name}
+                          category={localized(p.categoryName, locale)}
+                        />
+                      ) : (
+                        <Link
+                          href={`/admin/products/${p.id}`}
+                          className={`${rowAction} text-primary inline-flex items-center`}
+                        >
+                          {t('action.edit')}
+                        </Link>
+                      )}
                     </Td>
                   </tr>
                 );
@@ -193,7 +219,7 @@ export default async function ProductsPage({
             pageSize={ADMIN_PAGE_SIZE}
             total={total}
           />
-        </>
+        </ProductRestoreArea>
       )}
     </div>
   );

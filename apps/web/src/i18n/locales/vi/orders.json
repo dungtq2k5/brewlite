@@ -19,14 +19,11 @@
     "body": "Không tải được đơn của bạn. Kiểm tra kết nối rồi thử lại.",
     "retry": "Thử lại"
   },
-  "row": {
-    "label": "Đơn #{{no}}"
-  },
   "order": {
     "ticket": "Đơn {{no}}",
     "live": "Trực tiếp",
     "reconnecting": "Đang kết nối lại…",
-    "note": "Ghi chú của bạn",
+    "note": "Ghi chú",
     "message": {
       "PENDING": {
         "title": "Chờ thanh toán",
@@ -101,15 +98,18 @@
       "retry": "Thử lại"
     },
     "deadline": {
-      "payBy_other": "Thanh toán trước {{time}} · Còn {{count}} phút",
+      "time": "Thanh toán trước {{time}}",
+      "left_other": "Còn {{count}} phút",
       "warning_other": "Còn {{count}} phút — đơn được giữ đến lúc đó",
       "passed": "Hết giờ",
-      "announce": "Còn {{count}} phút để thanh toán đơn này."
+      "announce": "Còn {{count}} phút để thanh toán đơn này.",
+      "releasing": "Đơn này sẽ bị hủy và không còn giữ món cho bạn."
     },
     "pay": {
       "title": "Thanh toán {{amount}}",
       "secure": "Bảo mật · Stripe",
-      "loading": "Đang chuẩn bị thanh toán…",
+      "test": "Thanh toán thử",
+      "loading": "Đang tải trang thanh toán an toàn…",
       "fakeNote": "Chế độ thử — không trừ tiền thật. Chỉ dùng để demo và kiểm thử.",
       "simulateSuccess": "Giả lập thành công",
       "simulateFailure": "Giả lập thất bại",
@@ -125,14 +125,17 @@
       "closed": "Phiên thanh toán đã đóng. Chưa có gì bị trừ — bắt đầu lại nhé.",
       "notPayable": {
         "body": "Đơn chưa được thanh toán kịp nên đã bị hủy. Chưa có gì bị trừ — giỏ hàng vẫn còn.",
-        "action": "Về giỏ hàng"
+        "action": "Về giỏ hàng",
+        "bodyPending": "Đơn chưa được thanh toán kịp nên sẽ bị hủy. Chưa có gì bị trừ — giỏ hàng vẫn còn."
       },
       "noStripeKey": "Thiết bị này chưa thiết lập thanh toán bằng thẻ."
     },
-    "placed": "Đặt lúc · {{date}}",
     "yourOrder": "Đơn của bạn",
     "items_other": "{{count}} món",
     "pointsReturned_other": "Đã hoàn {{count}} điểm vào tài khoản.",
-    "pointsBack_other": "{{count}} điểm đã trở lại tài khoản của bạn."
+    "pointsBack_other": "{{count}} điểm đã trở lại tài khoản của bạn.",
+    "placedToday": "Đặt hôm nay lúc {{time}}",
+    "placedYesterday": "Đặt hôm qua lúc {{time}}",
+    "placedOn": "Đặt ngày {{date}} lúc {{time}}"
   }
 }

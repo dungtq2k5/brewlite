@@ -1,8 +1,19 @@
 'use client';
 
-import { useId } from 'react';
+import { CircleAlert } from 'lucide-react';
+import { type ReactNode, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { PairIssue } from '@/lib/admin/bilingual';
+
+/** A field's error line (`95:859`): a 16 px alert icon, then 13 px words in the error colour. */
+export function FieldError({ id, children }: Readonly<{ id?: string; children: ReactNode }>) {
+  return (
+    <p id={id} className="text-error flex gap-1.5 text-[13px] leading-[18px] font-medium">
+      <CircleAlert aria-hidden size={16} className="mt-px shrink-0" />
+      {children}
+    </p>
+  );
+}
 
 /**
  * An English / Vietnamese pair side by side (`95:859`), one `maxLength` for both, an error under
@@ -19,6 +30,7 @@ export function BilingualField({
   issues = [],
   serverErrors = {},
   noun = 'name',
+  placeholder,
 }: Readonly<{
   label: string;
   required?: boolean;
@@ -30,6 +42,8 @@ export function BilingualField({
   serverErrors?: { en?: string; vi?: string };
   /** Which sentence a missing language reads as: *the Vietnamese name* or *…description*. */
   noun?: 'name' | 'description';
+  /** The new product's hints in the empty boxes (`100:1968`). */
+  placeholder?: { en: string; vi: string };
 }>) {
   const { t } = useTranslation('admin');
   const id = useId();
@@ -46,10 +60,10 @@ export function BilingualField({
 
   const Control = kind === 'textarea' ? 'textarea' : 'input';
   return (
-    <fieldset className="flex flex-col gap-1">
-      <legend className="mb-1 font-medium">
-        {label}{' '}
-        <span className="text-base-content/70 text-sm font-normal">
+    <fieldset className="flex flex-col">
+      <legend className="mb-1.5 text-sm font-semibold">
+        {label} {/* The frame's hint ink is 60 %; 72 % keeps it at 4.5:1. */}
+        <span className="text-base-content/72 ml-0.5 text-[13px] leading-[18px] font-normal">
           {required ? t('bilingual.required') : t('bilingual.optional')} ·{' '}
           {t('bilingual.upTo', { max })}
         </span>
@@ -59,26 +73,26 @@ export function BilingualField({
           const error = errorOf(language);
           const fieldId = `${id}-${language}`;
           return (
-            <div key={language} className="flex flex-col gap-1">
-              <label htmlFor={fieldId} className="text-base-content/70 text-xs font-medium">
+            <div key={language} className="flex flex-col gap-1.5">
+              <label
+                htmlFor={fieldId}
+                className="bg-base-200 text-base-content/80 w-fit rounded-md px-1.5 text-xs leading-[18px] font-semibold"
+              >
                 {t(`bilingual.${language}`)}
               </label>
               <Control
                 id={fieldId}
                 lang={language}
                 value={value[language]}
+                placeholder={placeholder?.[language]}
                 maxLength={max}
                 rows={kind === 'textarea' ? 3 : undefined}
                 aria-invalid={error ? true : undefined}
                 aria-describedby={error ? `${fieldId}-error` : undefined}
                 onChange={(e) => onChange({ ...value, [language]: e.target.value })}
-                className={`${kind === 'textarea' ? 'textarea' : 'input'} w-full ${error ? 'border-error' : ''}`}
+                className={`${kind === 'textarea' ? 'textarea' : 'input'} w-full text-[15px] ${error ? `${kind === 'textarea' ? 'textarea' : 'input'}-error` : ''}`}
               />
-              {error && (
-                <p id={`${fieldId}-error`} className="text-error text-sm">
-                  {error}
-                </p>
-              )}
+              {error && <FieldError id={`${fieldId}-error`}>{error}</FieldError>}
             </div>
           );
         })}

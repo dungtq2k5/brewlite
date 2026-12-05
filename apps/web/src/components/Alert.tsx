@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 const STYLE = {
   info: 'alert-info',
-  success: 'alert-success',
+  success: 'alert-success bg-success/5', // the soft 8 % tint leaves its text at 4.45:1
   warning: 'alert-warning',
   error: 'alert-error',
 } as const;

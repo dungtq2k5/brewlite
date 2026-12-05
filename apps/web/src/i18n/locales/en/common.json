@@ -15,7 +15,7 @@
     "cart": "Cart",
     "cartCount_one": "Cart, {{count}} item",
     "cartCount_other": "Cart, {{count}} items",
-    "account": "Open account menu"
+    "account": "account menu"
   },
   "account": {
     "title": "Account",
@@ -28,7 +28,8 @@
   },
   "signOut": {
     "title": "Sign out?",
-    "body": "Your cart on this device will be cleared.",
+    "body_one": "Your cart (1 item) is cleared from this device when you sign out.",
+    "body_other": "Your cart ({{count}} items) is cleared from this device when you sign out.",
     "confirm": "Sign out",
     "cancel": "Keep shopping"
   },
@@ -75,15 +76,19 @@
     }
   },
   "notFound": {
-    "title": "This page isn't on the menu",
+    "title": "This page isn’t on the menu",
+    "body": "The link may be old or mistyped.",
     "action": "Back to menu"
   },
   "error": {
     "title": "Something went wrong on our side",
-    "body": "It's not you. Give it a moment and try again.",
+    "body": "It’s not you. Give it a moment and try again.",
     "retry": "Try again",
     "home": "Back to menu",
     "reference": "Request ID: {{id}}"
   },
-  "loading": "Loading"
+  "loading": "Loading",
+  "toast": {
+    "dismiss": "Dismiss"
+  }
 }

@@ -16,28 +16,29 @@ export async function LedgerRow({
 }: Readonly<{ entry: LoyaltyResponseDto['recent'][number] }>) {
   const [{ t }, locale] = await Promise.all([getT('account'), getLocale()]);
   return (
-    <li className="border-base-300 border-b last:border-b-0">
+    <li>
       <Link
         href={`/orders/${entry.orderId}`}
         prefetch={false}
-        className="flex min-h-11 items-center justify-between gap-3 py-2"
+        className="flex items-center justify-between gap-3 py-2.5"
       >
-        <span>
-          {t(KEY[entry.kind], { no: entry.orderNo })}
-          <span className="text-base-content/70 block text-sm">
+        {/* The mask hook is the whole text column — as wide as the row, whatever the number and date. */}
+        <span data-variable className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="text-[15px] leading-[22px] font-medium underline">
+            {t(KEY[entry.kind], { no: entry.orderNo })}
+          </span>
+          <span className="text-base-content/72 text-[13px] leading-[18px]">
             {formatOrderDate(entry.at, locale)}
           </span>
         </span>
         <span
           className={`font-bold tabular-nums ${
-            entry.kind === 'REDEEM'
-              ? 'text-base-content/60' // spending is not a loss — muted, not red (D06 decision 7)
-              : entry.points < 0
-                ? 'text-error'
-                : 'text-success'
+            // A minus — spent or reversed — is muted, not red (D06 decision 7; the frames mute both).
+            // /60 fell below 4.5:1.
+            entry.points < 0 ? 'text-base-content/72' : 'text-success'
           }`}
         >
-          {entry.points > 0 ? `+${entry.points}` : entry.points}
+          {entry.points < 0 ? `\u2212${-entry.points}` : `+${entry.points}`}
         </span>
       </Link>
     </li>

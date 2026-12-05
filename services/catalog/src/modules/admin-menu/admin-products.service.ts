@@ -51,10 +51,20 @@ function escapeLikePattern(s: string): string {
   return s.replace(/[\\%_]/g, (c) => `\\${c}`);
 }
 
+/** *Menu order* is the customer menu's: the category's order, then the product's (as `MenuService`). */
 function toOrderBy(sort: string): Prisma.ProductOrderByWithRelationInput[] {
   const descending = sort.startsWith('-');
   const field = descending ? sort.slice(1) : sort;
-  return [{ [field]: descending ? 'desc' : 'asc' }, { id: 'asc' }];
+  const direction = descending ? 'desc' : 'asc';
+  if (field === 'sortOrder') {
+    return [
+      { category: { sortOrder: direction } },
+      { categoryId: direction },
+      { sortOrder: direction },
+      { id: 'asc' },
+    ];
+  }
+  return [{ [field]: direction }, { id: 'asc' }];
 }
 
 function throwIfNameTaken(error: unknown): void {

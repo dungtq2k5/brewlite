@@ -32,49 +32,55 @@ export function ProfileForm({ fullName, email }: Readonly<{ fullName: string; em
   };
 
   return (
-    <section aria-labelledby="profile-title" className="flex flex-col gap-4">
-      <h2 id="profile-title" className="text-xl font-semibold">
+    <section aria-labelledby="profile-title" className="flex flex-col gap-2.5 pt-2">
+      <h2 id="profile-title" className="text-lg font-semibold">
         {t('profile.heading')}
       </h2>
-      <form onSubmit={save} className="flex flex-col gap-4">
-        <label className="flex flex-col gap-1">
-          <span className="font-medium">{t('profile.name')}</span>
+      {/* Frame `65:3806`: name, the locked email, language, then *Save* — the switch saves on its
+          own, so it sits inside the form only to keep the frame's order (its buttons are type=button). */}
+      <form onSubmit={save} className="flex flex-col gap-2.5">
+        <label className="flex flex-col gap-1.5">
+          <span className="text-sm font-semibold">{t('profile.name')}</span>
           <input
-            className="input w-full"
+            className="input border-base-content/50 w-full text-base"
             value={name}
             maxLength={FULL_NAME_MAX_LENGTH}
             autoComplete="name"
             onChange={(e) => setName(e.target.value)}
           />
-          <span className="text-base-content/70 text-sm">{t('profile.nameHelp')}</span>
+          <span className="text-base-content/72 text-sm">{t('profile.nameHelp')}</span>
         </label>
-        <label className="flex flex-col gap-1">
-          <span className="font-medium">{t('profile.email')}</span>
-          <span className="relative">
+        <div className="flex items-center gap-2">
+          <label className="flex min-w-0 flex-1 flex-col">
+            <span className="text-sm font-semibold">{t('profile.email')}</span>
+            {/* Read-only, drawn as text; still a textbox so it keeps its name and the note. */}
             <input
-              className="input w-full pr-10"
+              className="text-base-content/75 w-full bg-transparent text-base"
               value={email}
               readOnly
+              data-variable
               aria-describedby="email-note"
             />
-            <Lock aria-hidden size={16} className="absolute top-1/2 right-3 -translate-y-1/2" />
-          </span>
-          <span id="email-note" className="text-base-content/70 text-sm">
+          </label>
+          <Lock aria-hidden size={16} className="shrink-0" />
+          <span id="email-note" className="sr-only">
             {t('profile.emailLocked')}
           </span>
-        </label>
+        </div>
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <p className="text-sm font-semibold">{t('profile.language')}</p>
+            <p className="text-base-content/72 text-[13px] leading-[18px]">
+              {t('profile.languageSaved')}
+            </p>
+          </div>
+          <LanguageSwitch />
+        </div>
         {failed && <Alert type="error">{t('profile.failed')}</Alert>}
-        <button type="submit" className="btn btn-primary" disabled={!dirty || pending}>
+        <button type="submit" className="btn btn-secondary" disabled={!dirty || pending}>
           {t('profile.save')}
         </button>
       </form>
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <p className="font-medium">{t('profile.language')}</p>
-          <p className="text-base-content/70 text-sm">{t('profile.languageSaved')}</p>
-        </div>
-        <LanguageSwitch />
-      </div>
     </section>
   );
 }

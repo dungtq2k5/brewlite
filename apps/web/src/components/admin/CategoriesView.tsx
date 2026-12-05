@@ -28,29 +28,26 @@ import { deleteCategory, reorderCategories, restoreCategory } from '@/actions/ad
 import { localized } from '@/i18n/format';
 import type { Locale } from '@/i18n/settings';
 import { renumber, SORT_STEP } from '@/lib/admin/category-order';
-import { Alert } from '../Alert';
+import { Notice } from '../Notice';
 import { AdminConfirmDialog } from './AdminConfirmDialog';
 import { AdminTable, Td, Th } from './AdminTable';
 import { CategoryDialog } from './CategoryDialog';
+import { PageHeader } from './PageHeader';
+import { deletedChip, Pill, rowAction } from './Pill';
 import { useAdminError } from './useAdminError';
 
 type Category = AdminCategoryResponseDto;
 
 function StatusPill({ active, deleted }: Readonly<{ active: boolean; deleted: boolean }>) {
   const { t } = useTranslation('admin');
-  const label = deleted ? t('status.deleted') : active ? t('status.active') : t('status.hidden');
+  const on = active && !deleted;
   return (
-    <span
-      className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-semibold ${
-        active && !deleted ? 'bg-secondary text-primary' : 'bg-base-200'
-      }`}
+    <Pill
+      fill={on ? 'bg-secondary text-secondary-content' : 'bg-base-200'}
+      dot={on ? 'bg-success' : 'bg-base-content/50'}
     >
-      <span
-        aria-hidden
-        className={`size-2 rounded-full ${active && !deleted ? 'bg-success' : 'bg-base-content/40'}`}
-      />
-      {label}
-    </span>
+      {deleted ? t('status.deleted') : active ? t('status.active') : t('status.hidden')}
+    </Pill>
   );
 }
 
@@ -85,14 +82,15 @@ function Row({
   } = useSortable({ id: category.id, disabled: deleted });
   const other: Locale = locale === 'vi' ? 'en' : 'vi';
   const name = localized(category.name, locale);
-  const link = 'min-h-11 px-2 text-sm font-semibold underline';
   return (
     <tr
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={isDragging ? 'bg-base-200 relative z-10 shadow-lg' : ''}
+      // A lighter gold than the frame's: red *Delete* on full `secondary` falls under 4.5 : 1.
+      className={isDragging ? 'bg-secondary/50 relative z-10 shadow-lg' : ''}
     >
-      <Td className="w-12 pr-0">
+      {/* The frame's 28 px grip cell holds a 44 px handle: it starts 6 px in, not the row's 16. */}
+      <Td className="w-[50px] pr-0 pl-1.5!">
         {!deleted && (
           <button
             type="button"
@@ -102,33 +100,36 @@ function Row({
             aria-label={t('category.grip', { name })}
             className="text-base-content/60 grid size-11 cursor-grab touch-none place-items-center rounded-full"
           >
-            <GripVertical aria-hidden size={18} />
+            <GripVertical aria-hidden size={20} />
           </button>
         )}
       </Td>
       <Td>
         <p className="font-semibold">{name}</p>
-        <p className="text-base-content/60 text-sm">{localized(category.name, other)}</p>
+        <p className="text-base-content/72 text-[13px] leading-[18px]">
+          {localized(category.name, other)}
+        </p>
       </Td>
-      <Td className="tabular-nums">{deleted ? '' : position}</Td>
+      {/* A deleted category has no place in the menu; the frame shows the number it kept. */}
+      <Td className="tabular-nums">{deleted ? category.sortOrder : position}</Td>
       <Td>
         <StatusPill active={category.isActive} deleted={deleted} />
       </Td>
-      <Td className="text-right tabular-nums">{deleted ? '' : (count ?? 0)}</Td>
+      <Td className="text-right tabular-nums">{count ?? 0}</Td>
       <Td className="text-right whitespace-nowrap">
         {deleted ? (
-          <button type="button" className={link} onClick={onRestore}>
+          <button type="button" className={`${rowAction} text-primary`} onClick={onRestore}>
             {t('action.restore')}
           </button>
         ) : (
-          <>
-            <button type="button" className={link} onClick={onEdit}>
+          <span className="inline-flex gap-2">
+            <button type="button" className={`${rowAction} text-primary`} onClick={onEdit}>
               {t('action.edit')}
             </button>
-            <button type="button" className={`${link} text-error`} onClick={onDelete}>
+            <button type="button" className={`${rowAction} text-error`} onClick={onDelete}>
               {t('action.delete')}
             </button>
-          </>
+          </span>
         )}
       </Td>
     </tr>
@@ -247,37 +248,33 @@ export function CategoriesView({
 
   const maxOrder = categories.reduce((m, c) => Math.max(m, c.sortOrder), 0);
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold">{t('category.title')}</h1>
-          <p className="text-base-content/80">{t('category.intro')}</p>
-        </div>
-        {!deleted && (
-          <button
-            type="button"
-            className="btn btn-primary min-h-11"
-            onClick={() => setEditing('new')}
-          >
-            {t('category.new')}
-          </button>
-        )}
-      </div>
+    <div className="flex flex-col gap-5">
+      <PageHeader title={t('category.title')} intro={t('category.intro')}>
+        <button
+          type="button"
+          className="btn btn-primary min-h-11"
+          onClick={() => setEditing('new')}
+        >
+          {t('category.new')}
+        </button>
+      </PageHeader>
 
       <div>
         <Link
           href={deleted ? '/admin/categories' : '/admin/categories?deleted=true'}
           replace
-          aria-pressed={deleted}
-          className={`inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-medium ${
-            deleted ? 'bg-neutral text-neutral-content border-neutral' : 'border-base-300'
-          }`}
+          aria-current={deleted ? 'true' : undefined}
+          className={deletedChip(deleted)}
         >
           {t('list.deleted')}
         </Link>
       </div>
 
-      {notice && <Alert type="error">{notice}</Alert>}
+      {notice && (
+        <div role="alert">
+          <Notice type="error">{notice}</Notice>
+        </div>
+      )}
 
       {rows.length === 0 ? (
         <p className="border-base-300 rounded-box border px-4 py-10 text-center">
@@ -294,22 +291,22 @@ export function CategoriesView({
           }}
         >
           <SortableContext items={ids} strategy={verticalListSortingStrategy}>
-            <AdminTable caption={t('category.title')}>
+            <AdminTable caption={t('category.title')} rows="fit">
               <thead>
                 <tr>
-                  <Th className="w-12">
+                  <Th className="w-[50px]">
                     <span className="sr-only">{t('category.grip', { name: '' })}</span>
                   </Th>
                   <Th>{t('category.cols.name')}</Th>
-                  <Th>{t('category.cols.order')}</Th>
-                  <Th>{t('category.cols.status')}</Th>
-                  <Th className="text-right">{t('category.cols.products')}</Th>
-                  <Th>
+                  <Th className="w-[72px]">{t('category.cols.order')}</Th>
+                  <Th className="w-[152px]">{t('category.cols.status')}</Th>
+                  <Th className="w-[102px] text-right">{t('category.cols.products')}</Th>
+                  <Th className="w-[172px]">
                     <span className="sr-only">{t('action.edit')}</span>
                   </Th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="text-[15px] leading-[22px]">
                 {rows.map((category, index) => (
                   <Row
                     key={category.id}

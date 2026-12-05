@@ -25,3 +25,17 @@ export function barShares(days: readonly Day[]): number[] {
   const max = Math.max(0, ...days.map((d) => d.revenueVnd));
   return days.map((d) => (max === 0 ? 0 : d.revenueVnd / max));
 }
+
+/**
+ * The days the chart's axis names (`106:6072`): the first, the last, and in between every 7th day
+ * (a week apart) — or the middle one for a range of two weeks or less. None closer than 3 days to
+ * the last, so labels don't collide.
+ */
+export function axisTicks(count: number): number[] {
+  if (count <= 0) return [];
+  const last = count - 1;
+  if (count <= 14) return [...new Set([0, Math.floor(last / 2), last])];
+  const ticks: number[] = [];
+  for (let i = 0; i < last - 3; i += 7) ticks.push(i);
+  return [...ticks, last];
+}

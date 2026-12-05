@@ -48,6 +48,7 @@ export function ProductOptions({
     name: product.name,
     imageUrl: product.imageUrl,
     size: size as ProductSize,
+    ...(sizes.length === 1 ? { oneSize: true as const } : {}),
     basePriceVnd: product.basePriceVnd,
     sizeDeltaVnd: sizeDelta,
     toppings: chosenToppings.map((tp) => ({ id: tp.id, name: tp.name, priceVnd: tp.priceVnd })),
@@ -94,8 +95,10 @@ export function ProductOptions({
     else router.push('/');
   };
 
+  // A fragment: the sections are flex children of the page's column, so the add bar sticks
+  // within the whole column rather than within this block.
   return (
-    <div className="flex flex-col gap-6">
+    <>
       <SizePicker
         choices={sizes.map((s) => ({
           size: s.size,
@@ -119,6 +122,6 @@ export function ProductOptions({
         pending={pending}
         onAdd={onAdd}
       />
-    </div>
+    </>
   );
 }

@@ -1,16 +1,23 @@
 'use client';
 
-import { LogOut } from 'lucide-react';
-import { useState, useTransition } from 'react';
+import { useState, useTransition, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { signOut } from '@/actions/auth';
 import { clearCart, itemsInStorage } from '@/lib/cart/storage';
 import { ConfirmSheet } from './ConfirmSheet';
 
-/** Confirms only when the cart has something in it (D01 §12.1); then clears the cart and signs out. */
-export function SignOutButton({ onCancel }: Readonly<{ onCancel?: () => void }>) {
+/**
+ * Confirms only when the cart has something in it (D01 §12.1); then clears the cart and signs out.
+ * The look is the caller's: a row of the account menu (with its icon), or the account page's button.
+ */
+export function SignOutButton({
+  className,
+  icon,
+  onCancel,
+}: Readonly<{ className: string; icon?: ReactNode; onCancel?: () => void }>) {
   const { t } = useTranslation('common');
-  const [confirming, setConfirming] = useState(false);
+  // The cart's item count when Sign out is tapped; 0 means no confirm at all.
+  const [items, setItems] = useState(0);
   const [pending, startTransition] = useTransition();
 
   const run = () =>
@@ -20,27 +27,26 @@ export function SignOutButton({ onCancel }: Readonly<{ onCancel?: () => void }>)
     });
 
   const cancel = () => {
-    setConfirming(false);
+    setItems(0);
     onCancel?.();
   };
 
-  const onClick = () => (itemsInStorage() > 0 ? setConfirming(true) : run());
+  const onClick = () => {
+    const count = itemsInStorage();
+    if (count > 0) setItems(count);
+    else run();
+  };
 
   return (
     <>
-      <button
-        type="button"
-        onClick={onClick}
-        disabled={pending}
-        className="text-error flex min-h-11 w-full items-center gap-3 px-4 text-left font-medium"
-      >
-        <LogOut aria-hidden size={20} />
+      <button type="button" onClick={onClick} disabled={pending} className={className}>
+        {icon}
         {t('account.signOut')}
       </button>
-      {confirming && (
+      {items > 0 && (
         <ConfirmSheet
           title={t('signOut.title')}
-          body={t('signOut.body')}
+          body={t('signOut.body', { count: items })}
           confirmLabel={t('signOut.confirm')}
           keepLabel={t('signOut.cancel')}
           pending={pending}

@@ -1,6 +1,5 @@
 'use client';
 
-import { Inbox } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -28,6 +27,7 @@ import { BoardColumn } from './BoardColumn';
 import { BoardOrderCard } from './BoardOrderCard';
 import { StaffCancelDialog } from './StaffCancelDialog';
 import { UndoToast } from './UndoToast';
+import { ORDER_NO_MARK, OrderNoText } from '../order/OrderNoText';
 
 const UNDO_MS = 5000;
 const NEW_FOR_MS = 60_000;
@@ -178,7 +178,6 @@ export function Board({ orders }: Readonly<{ orders: OrderResponseDto[] }>) {
   const columns = placeOrders(orders, overlays);
   const pendingNow = pendingMove(overlays);
   const pendingOrder = pendingNow && orders.find((o) => o.id === pendingNow.id);
-  const empty = orders.length === 0 && overlays.size === 0;
 
   return (
     // Any tap on the board lets the browser play the chime (it needs a tap after a reload).
@@ -190,7 +189,7 @@ export function Board({ orders }: Readonly<{ orders: OrderResponseDto[] }>) {
       <div
         role="tablist"
         aria-label={t('tabs.label')}
-        className="bg-base-100 rounded-box flex gap-1 p-1 sm:hidden"
+        className="bg-base-100 flex shrink-0 gap-1 rounded-[14px] p-1 sm:hidden"
       >
         {BOARD_COLUMNS.map((status) => (
           <button
@@ -202,14 +201,17 @@ export function Board({ orders }: Readonly<{ orders: OrderResponseDto[] }>) {
               sendPending();
               setTab(status);
             }}
-            className={`min-h-11 flex-1 rounded-field px-2 text-sm font-semibold ${
+            className={`min-h-12 flex-1 rounded-[10px] px-1 text-[15px] leading-[22px] font-semibold ${
               tab === status ? 'bg-primary text-primary-content' : ''
             }`}
           >
             {t(`column.${status}`)}
             <span
-              className={`ml-2 rounded-full px-2 text-sm tabular-nums ${
-                tab === status ? 'bg-base-100 text-primary' : 'bg-neutral text-neutral-content'
+              data-variable
+              className={`ml-1.5 inline-block rounded-full px-[7px] align-[1px] text-[13px] leading-[18px] font-bold tabular-nums ${
+                tab === status
+                  ? 'bg-primary-content text-primary'
+                  : 'bg-neutral text-neutral-content'
               }`}
             >
               {columns[status].length}
@@ -218,26 +220,22 @@ export function Board({ orders }: Readonly<{ orders: OrderResponseDto[] }>) {
         ))}
       </div>
 
-      {empty ? (
-        <div className="grid flex-1 place-items-center text-center">
-          <div className="flex flex-col items-center gap-3">
-            <Inbox aria-hidden size={40} />
-            <p className="text-lg">{t('empty.board')}</p>
-          </div>
-        </div>
-      ) : (
-        <div className="flex min-h-0 flex-1 gap-3 sm:snap-x sm:overflow-x-auto lg:grid lg:grid-cols-3 lg:overflow-x-visible">
-          {BOARD_COLUMNS.map((status) => (
-            <BoardColumn
-              key={status}
-              status={status}
-              count={columns[status].length}
-              hidden={tab !== status}
-            >
-              {columns[status].length === 0 ? (
-                <p className="text-base-content/70 py-6 text-center">{t('empty.column')}</p>
-              ) : (
-                columns[status].map((order) => {
+      {/* Empty, the board still draws its three columns — each says so (84:2597). */}
+      <div className="flex min-h-0 flex-1 gap-4 sm:snap-x sm:overflow-x-auto lg:grid lg:grid-cols-3 lg:overflow-x-visible">
+        {BOARD_COLUMNS.map((status) => (
+          <BoardColumn
+            key={status}
+            status={status}
+            count={columns[status].length}
+            hidden={tab !== status}
+          >
+            {columns[status].length === 0 ? (
+              <p className="border-base-300 rounded-box text-base-content/70 border border-dashed py-7 text-center text-[15px] leading-[22px] font-medium">
+                {t(status === 'PAID' ? 'empty.board' : 'empty.column')}
+              </p>
+            ) : (
+              <ul className="flex flex-col gap-3">
+                {columns[status].map((order) => {
                   const overlay = overlays.get(order.id);
                   return (
                     <BoardOrderCard
@@ -257,12 +255,12 @@ export function Board({ orders }: Readonly<{ orders: OrderResponseDto[] }>) {
                       }}
                     />
                   );
-                })
-              )}
-            </BoardColumn>
-          ))}
-        </div>
-      )}
+                })}
+              </ul>
+            )}
+          </BoardColumn>
+        ))}
+      </div>
 
       {pendingNow && pendingOrder && pendingNow.to !== 'PREPARING' && (
         <UndoToast
@@ -280,7 +278,12 @@ export function Board({ orders }: Readonly<{ orders: OrderResponseDto[] }>) {
           onCancelled={() => {
             const done = cancelling;
             setCancelling(null);
-            toast({ message: t('cancel.done', { no: done.orderNo }) });
+            toast({
+              message: (
+                <OrderNoText text={t('cancel.done', { no: ORDER_NO_MARK })} no={done.orderNo} />
+              ),
+              dismissible: true,
+            });
             router.refresh();
           }}
           onRefused={() => {

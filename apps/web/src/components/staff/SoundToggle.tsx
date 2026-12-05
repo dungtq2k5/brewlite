@@ -24,11 +24,11 @@ export function SoundToggle() {
       aria-pressed={on}
       aria-label={label}
       onClick={() => setSound(!on)}
-      className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-3 text-sm font-semibold ${
-        on ? 'bg-secondary border-secondary' : 'border-base-300'
+      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-3.5 text-sm font-semibold max-lg:w-11 max-lg:px-0 ${
+        on ? 'bg-secondary text-secondary-content' : 'bg-base-200'
       }`}
     >
-      <Icon aria-hidden size={18} />
+      <Icon aria-hidden size={20} />
       <span className="max-lg:sr-only">{label}</span>
     </button>
   );

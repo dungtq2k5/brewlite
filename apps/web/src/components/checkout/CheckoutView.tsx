@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronLeft, Info, TriangleAlert } from 'lucide-react';
+import { ChevronLeft, LoaderCircle, WifiOff } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
@@ -24,7 +24,7 @@ import {
   unavailableFor,
   type Refusal,
 } from '@/lib/checkout/refusals';
-import { Alert } from '../Alert';
+import { Notice } from '../Notice';
 import { CartLine, type LinePricing } from '../cart/CartLine';
 import { UndoRow } from '../cart/UndoRow';
 import { useUndoableRemove } from '../cart/useUndoableRemove';
@@ -224,12 +224,34 @@ export function CheckoutView() {
     }
   };
 
-  if (!ready) {
+  const heading = (
+    <>
+      <Link
+        href="/cart"
+        className="inline-flex min-h-11 items-center gap-1 text-[15px] leading-[22px] font-medium lg:mt-3"
+      >
+        <ChevronLeft aria-hidden size={20} />
+        {t('back')}
+      </Link>
+      <div className="mt-5 mb-5 flex flex-col gap-1 lg:mt-2 lg:mb-6">
+        <h1 className="text-[28px] leading-9 font-bold lg:text-4xl lg:leading-11">{t('title')}</h1>
+        <p className="text-base-content/75 text-[15px] leading-[22px] lg:text-base lg:leading-6">
+          {t('subtitle')}
+        </p>
+      </div>
+    </>
+  );
+
+  // The first quote: nothing is priced yet, so the page is placeholders (frame `62:21`).
+  if (!ready || quote.status === 'idle') {
     return (
-      <div className="mx-auto max-w-120" role="status" aria-label={t('common:loading')}>
-        <div className="skeleton h-9 w-40" />
-        <div className="skeleton rounded-box mt-4 h-24 w-full" />
-        <div className="skeleton rounded-box mt-3 h-24 w-full" />
+      <div className="mx-auto max-w-120 lg:max-w-none">
+        {heading}
+        <div className="flex flex-col gap-5" role="status" aria-label={t('common:loading')}>
+          {['h-24', 'h-24', 'h-24', 'h-14', 'h-35'].map((height, i) => (
+            <div key={i} className={`skeleton rounded-field w-full ${height}`} />
+          ))}
+        </div>
       </div>
     );
   }
@@ -247,50 +269,55 @@ export function CheckoutView() {
 
   if (quote.status === 'failed' && fresh) {
     return (
-      <div className="mx-auto flex max-w-md flex-col items-center gap-4 px-4 py-12 text-center">
-        <TriangleAlert aria-hidden size={40} />
-        <h1 className="text-2xl font-bold">{t('failed.title')}</h1>
-        <p>{t('failed.body')}</p>
-        <button
-          type="button"
-          className="btn btn-primary w-full"
-          onClick={() => setRetry((n) => n + 1)}
-        >
-          {t('failed.retry')}
-        </button>
-        <Link href="/cart" className="btn btn-ghost">
-          {t('failed.back')}
-        </Link>
+      <div className="mx-auto max-w-120 lg:max-w-none">
+        {heading}
+        <div className="mx-auto flex max-w-120 flex-col items-center gap-3.5 pt-16 text-center">
+          <span className="bg-base-200 grid size-24 place-items-center rounded-full">
+            <WifiOff aria-hidden size={40} />
+          </span>
+          <h2 className="text-2xl leading-8 font-bold">{t('failed.title')}</h2>
+          <p className="text-base-content/75">{t('failed.body')}</p>
+          <button
+            type="button"
+            className="btn btn-primary w-full text-base"
+            onClick={() => setRetry((n) => n + 1)}
+          >
+            {t('failed.retry')}
+          </button>
+          <Link href="/cart" className="btn btn-ghost w-full text-base">
+            {t('failed.back')}
+          </Link>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-120 pb-44 lg:max-w-5xl lg:pb-0">
-      <Link href="/cart" className="inline-flex min-h-11 items-center gap-1 text-sm font-medium">
-        <ChevronLeft aria-hidden size={18} />
-        {t('back')}
-      </Link>
-      <h1 className="mt-2 text-3xl font-bold">{t('title')}</h1>
-      <p className="mb-4">{t('subtitle')}</p>
+    // One DOM order for both widths, the order they are seen in (focus follows it — WCAG 2.4.3):
+    // lines, promo, note, then points, summary, Place. Phone: one column (the wrappers are
+    // `contents`). Desktop (`66:3858`): the first three on the left, the rest sticky on the right.
+    <div className="mx-auto flex max-w-120 flex-col lg:max-w-none">
+      {heading}
 
-      <div className="lg:grid lg:grid-cols-[1fr_24rem] lg:items-start lg:gap-10">
-        <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[1fr_25rem] lg:items-start lg:gap-20">
+        <div className="contents lg:flex lg:flex-col lg:gap-5">
           {banner && (
-            <Alert type="info">
-              <span className="flex items-start gap-2">
-                <Info aria-hidden size={18} className="mt-0.5 shrink-0" />
-                {banner}
-              </span>
-            </Alert>
+            <div role="status">
+              <Notice type={refusal?.kind === 'products' ? 'warning' : 'info'}>{banner}</Notice>
+            </div>
           )}
           {atPlace && stockLine && (
-            <Alert type="error">
-              {t('refusal.stockAtPlace', { name: localized(stockLine.name, locale) })}
-            </Alert>
+            <div role="alert">
+              <Notice type="error">
+                {t('refusal.stockAtPlace', { name: localized(stockLine.name, locale) })}
+              </Notice>
+            </div>
           )}
           <section aria-labelledby="your-order">
-            <h2 id="your-order" className="text-lg font-semibold">
+            <h2
+              id="your-order"
+              className="text-lg leading-[26px] font-semibold lg:text-xl lg:leading-7"
+            >
               {t('yourOrder')}
             </h2>
             <ul>
@@ -314,37 +341,42 @@ export function CheckoutView() {
               )}
             </ul>
           </section>
+
+          <div className="contents lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
+            <PromoField
+              value={promoInput}
+              onChange={(next) => {
+                setPromoInput(next);
+                setPromoRefusal(null);
+              }}
+              onApply={applyPromo}
+              onRemove={removePromo}
+              applying={appliedCode !== null && !appliedLabel}
+              appliedLabel={appliedLabel}
+              error={promoError}
+            />
+            <NoteField value={note} onChange={setNote} />
+          </div>
         </div>
 
-        <div className="mt-2 flex flex-col gap-4 lg:mt-0">
-          <PromoField
-            value={promoInput}
-            onChange={(next) => {
-              setPromoInput(next);
-              setPromoRefusal(null);
-            }}
-            onApply={applyPromo}
-            onRemove={removePromo}
-            applying={appliedCode !== null && !appliedLabel}
-            appliedLabel={appliedLabel}
-            error={promoError}
-          />
+        <div className="contents lg:sticky lg:top-24 lg:flex lg:flex-col lg:gap-3">
           {priced && (
-            <PointsControl
-              quote={priced}
-              choice={points}
-              warning={pointsWarning}
-              onChange={(next) => {
-                setPointsWarning(null);
-                pointsChanged.current = true;
-                setPoints(next);
-              }}
-            />
+            <div>
+              <PointsControl
+                quote={priced}
+                choice={points}
+                warning={pointsWarning}
+                onChange={(next) => {
+                  setPointsWarning(null);
+                  pointsChanged.current = true;
+                  setPoints(next);
+                }}
+              />
+            </div>
           )}
           <p className="sr-only" aria-live="polite">
             {announceVnd !== null && t('points.total', { total: formatVnd(announceVnd, locale) })}
           </p>
-          <NoteField value={note} onChange={setNote} />
           <div aria-busy={busy} className={busy ? 'opacity-60' : undefined}>
             {refusal?.kind === 'total' ? (
               <div className="border-base-300 rounded-box border p-4">
@@ -353,7 +385,7 @@ export function CheckoutView() {
                     ? t('refusal.tooLow', { min: formatVnd(refusal.limitVnd, locale) })
                     : t('refusal.tooHigh', { max: formatVnd(refusal.limitVnd, locale) })}
                 </p>
-                <Link href="/" className="btn btn-primary w-full">
+                <Link href="/" className="btn btn-primary w-full text-base">
                   {t('refusal.backToMenu')}
                 </Link>
               </div>
@@ -371,30 +403,42 @@ export function CheckoutView() {
             )}
           </div>
 
-          <div className="border-base-300 bg-base-100 fixed inset-x-0 bottom-0 z-30 border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:static lg:border-0 lg:bg-transparent lg:p-0">
-            <div className="mx-auto max-w-120 lg:max-w-none">
-              <button
-                type="button"
-                onClick={onPlace}
-                disabled={!canPlace}
-                className="btn btn-primary w-full"
-              >
-                {placing
-                  ? t('place.placing')
-                  : priced && canPlace
-                    ? t('place.label', { price: formatVnd(priced.totalVnd, locale) })
-                    : t('place.labelUnpriced')}
-              </button>
-              <p className="mt-2 text-center text-sm" aria-live="polite">
-                {contended
-                  ? t('refusal.contended')
-                  : blocked
-                    ? t('place.blocked')
-                    : (priced?.pointsRedeemed ?? 0) > 0
-                      ? t('place.pointsHint')
-                      : t('place.hold', { minutes: ORDER_UNPAID_TTL_MS / 60_000 })}
-              </p>
-            </div>
+          {/* Sticky at the foot of the screen; at the end of the page it sits 24 px under the
+              summary, as in the frame — the main's bottom padding is taken back under it. */}
+          <div className="border-base-300 bg-base-100 sticky bottom-0 z-30 -mx-4 mt-1 -mb-[max(1.5rem,env(safe-area-inset-bottom))] border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:static lg:m-0 lg:border-0 lg:bg-transparent lg:p-0">
+            <button
+              type="button"
+              onClick={onPlace}
+              disabled={!canPlace}
+              // Placing keeps the brown button with a spinner; a blocked one is the frame's sand fill.
+              className={`btn btn-primary w-full text-base ${placing ? 'disabled:bg-primary disabled:text-primary-content' : 'disabled:bg-base-300 disabled:text-base-content/50'}`}
+            >
+              {placing && <LoaderCircle aria-hidden size={20} className="animate-spin" />}
+              {placing
+                ? t('place.placing')
+                : priced && canPlace
+                  ? t('place.label', { price: formatVnd(priced.totalVnd, locale) })
+                  : t('place.labelUnpriced')}
+            </button>
+            <p
+              className="text-base-content/72 mt-2 text-center text-[13px] leading-[18px]"
+              aria-live="polite"
+            >
+              {contended
+                ? t('refusal.contended')
+                : blocked
+                  ? t(
+                      // The frames' three hints: sold out · lower the quantity · anything else.
+                      refusal?.kind === 'products'
+                        ? 'place.blockedUnavailable'
+                        : refusal?.kind === 'stock' && !atPlace
+                          ? 'place.blockedStock'
+                          : 'place.blockedOther',
+                    )
+                  : (priced?.pointsRedeemed ?? 0) > 0
+                    ? t('place.pointsHint')
+                    : t('place.hold', { minutes: ORDER_UNPAID_TTL_MS / 60_000 })}
+            </p>
           </div>
         </div>
       </div>

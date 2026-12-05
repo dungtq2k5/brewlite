@@ -8,7 +8,7 @@ export function StaffTitle() {
   const { t } = useTranslation(['common', 'staff']);
   const stock = usePathname().startsWith('/staff/products');
   return (
-    <h1 className="text-2xl font-semibold max-sm:text-xl">
+    <h1 className="text-2xl leading-8 font-bold max-sm:text-[22px] max-sm:leading-[30px]">
       {stock ? (
         t('staff:stock.title')
       ) : (

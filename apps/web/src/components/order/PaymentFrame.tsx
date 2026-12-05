@@ -12,6 +12,7 @@ import { formatVnd } from '@/i18n/format';
 import type { Locale } from '@/i18n/settings';
 import { choosePaymentView } from '@/lib/order/payment-state';
 import { FakePayment } from './FakePayment';
+import { Notice } from '../Notice';
 import { hasStripeKey, StripeCheckout } from './StripeCheckout';
 
 /**
@@ -101,34 +102,59 @@ export function PaymentFrame({
     );
   }
   if (view === 'notPayable') {
+    // Frame 63:2536: the error and the way back stand on the page, not in a payment frame.
     return (
-      <section className="rounded-box border-base-300 flex flex-col gap-3 border p-5">
-        <p>{t('order.pay.notPayable.body')}</p>
+      <>
+        <Notice type="error">
+          <p>
+            {/* Still PENDING here means the deadline passed before the expiry job ran. */}
+            {t(
+              orderStatus === 'PENDING'
+                ? 'order.pay.notPayable.bodyPending'
+                : 'order.pay.notPayable.body',
+            )}
+          </p>
+        </Notice>
         <Link href="/cart" className="btn btn-primary">
           {t('order.pay.notPayable.action')}
         </Link>
-      </section>
+      </>
     );
   }
 
+  const failure =
+    (view === 'failed' && t('order.pay.failed.body')) ||
+    (view === 'closed' && t('order.pay.closed')) ||
+    (view === 'unavailable' && t(noKey ? 'order.pay.noStripeKey' : 'order.pay.unavailable'));
+
   return (
-    <section aria-labelledby="pay-title" className="rounded-box border-base-300 border p-5">
-      <div className="mb-3 flex items-baseline justify-between gap-2">
-        <h2 id="pay-title" className="text-xl font-bold">
+    <section
+      aria-labelledby="pay-title"
+      className="rounded-box border-base-300 bg-base-100 flex flex-col gap-3 border p-4"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <h2 id="pay-title" className="text-lg leading-[26px] font-bold">
           {t('order.pay.title', { amount: formatVnd(amountVnd, i18n.language as Locale) })}
         </h2>
-        {view === 'stripe' && (
-          <span className="text-base-content/70 flex items-center gap-1 text-xs">
-            <Lock aria-hidden size={12} />
-            {t('order.pay.secure')}
+        {(view === 'stripe' || view === 'fake') && (
+          <span className="text-base-content/70 flex items-center gap-1 text-xs font-medium">
+            <Lock aria-hidden size={14} />
+            {t(view === 'fake' ? 'order.pay.test' : 'order.pay.secure')}
           </span>
         )}
       </div>
       {view === 'loading' && (
-        <p role="status" className="flex items-center gap-2">
-          <LoaderCircle aria-hidden size={18} className="animate-spin motion-reduce:animate-none" />
-          {t('order.pay.loading')}
-        </p>
+        <>
+          {/* Frame 63:1664: the form's shape, then what is happening. */}
+          <div aria-hidden className="flex flex-col gap-3">
+            {['h-11', 'h-4', 'h-11', 'h-11', 'h-11'].map((height, index) => (
+              <span key={index} className={`bg-base-300 rounded-selector ${height}`} />
+            ))}
+          </div>
+          <p role="status" className="text-base-content/70 text-[13px] leading-[18px] font-medium">
+            {t('order.pay.loading')}
+          </p>
+        </>
       )}
       {view === 'stripe' && payment?.clientSecret && (
         <StripeCheckout clientSecret={payment.clientSecret} />
@@ -136,19 +162,17 @@ export function PaymentFrame({
       {view === 'fake' && payment && (
         <FakePayment paymentId={payment.id} onSucceeded={onSimulatedSuccess} />
       )}
-      {(view === 'failed' || view === 'closed' || view === 'unavailable') && (
-        <div className="flex flex-col gap-3">
-          <p role="alert">
-            {view === 'failed' && t('order.pay.failed.body')}
-            {view === 'closed' && t('order.pay.closed')}
-            {view === 'unavailable' && t(noKey ? 'order.pay.noStripeKey' : 'order.pay.unavailable')}
-          </p>
+      {failure && (
+        <>
+          <Notice type="error">
+            <p role="alert">{failure}</p>
+          </Notice>
           {!noKey && (
             <button type="button" className="btn btn-primary" disabled={pending} onClick={tryAgain}>
               {t('order.pay.failed.retry')}
             </button>
           )}
-        </div>
+        </>
       )}
     </section>
   );

@@ -63,6 +63,7 @@ export function CategoryDialog({
       title={category ? t('category.edit') : t('category.new')}
       confirmLabel={category ? t('action.save') : t('category.create')}
       tone="primary"
+      size="form"
       pending={pending}
       error={error}
       onConfirm={submit}
@@ -78,24 +79,27 @@ export function CategoryDialog({
         issues={issues}
         serverErrors={serverErrors}
       />
-      <label className="flex flex-col gap-1">
-        <span className="font-medium">{t('category.sortOrder')}</span>
-        <input
-          inputMode="numeric"
-          value={sortOrder}
-          onChange={(e) => setSortOrder(e.target.value.replace(/\D/g, ''))}
-          className="input w-32"
-        />
-      </label>
-      <label className="flex min-h-11 items-center gap-3">
-        <input
-          type="checkbox"
-          className="checkbox"
-          checked={isActive}
-          onChange={(e) => setIsActive(e.target.checked)}
-        />
-        {t('category.activeLabel')}
-      </label>
+      {/* Frame 97:691: the sort number and the *Active* switch share a row. */}
+      <div className="flex flex-wrap items-end gap-6">
+        <label className="flex flex-col gap-1.5">
+          <span className="text-sm font-semibold">{t('category.sortOrder')}</span>
+          <input
+            inputMode="numeric"
+            value={sortOrder}
+            onChange={(e) => setSortOrder(e.target.value.replace(/\D/g, ''))}
+            className="input w-30 text-[15px]"
+          />
+        </label>
+        <label className="flex min-h-11 items-center gap-3">
+          <input
+            type="checkbox"
+            className="toggle toggle-primary"
+            checked={isActive}
+            onChange={(e) => setIsActive(e.target.checked)}
+          />
+          {t('category.activeLabel')}
+        </label>
+      </div>
     </AdminConfirmDialog>
   );
 }
