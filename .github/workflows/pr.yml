@@ -18,12 +18,12 @@ jobs:
       # The coverage run: the web image is the coverage build and records the server's V8.
       COVERAGE_COMPOSE: -f compose.yaml -f infra/docker/compose.coverage.yaml
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # SonarCloud needs the history to tell new code from old.
           fetch-depth: 0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
 
@@ -139,14 +139,14 @@ jobs:
 
       - name: Keep the Playwright report when the specs fail
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-report
           path: apps/web/playwright-report
 
       - name: Keep the screens' actual, expected and diff images when a state moved
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: screens-diffs
           path: apps/web/test-results
