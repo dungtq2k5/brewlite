@@ -365,29 +365,29 @@ test('account-password-set', async ({ page }) => {
 });
 
 test('account-password-rate-limited', async ({ page }) => {
-  const { token } = await customer(page, NAME);
-  // The password change is limited by address alone (`AUTH`, ten in 15 minutes): ten wrong tries
-  // from this row's own address, then the page's — from the same address — is refused.
-  const ip = address();
-  try {
-    for (let i = 0; i < 10; i++)
-      await api('/users/me/password', {
-        method: 'PATCH',
-        token,
-        headers: { 'X-Forwarded-For': ip },
-        body: JSON.stringify({ currentPassword: 'wrong-pass', newPassword: TYPED.next }),
-      });
-    await page.setExtraHTTPHeaders({ 'X-Forwarded-For': ip });
-    await atSignIn(page, 'Change password');
-    await field(page, 'Current password').fill(TYPED.current);
+  await customer(page, NAME);
+  // The password change is limited by address alone (`AUTH`, ten in 15 minutes). Behind Caddy the
+  // page's address is the socket's (a header the row sets is discarded, ADR 0033), so the bucket is
+  // filled from the page itself: wrong tries until it refuses, then the frame's typed change.
+  await atSignIn(page, 'Change password');
+  const refused = alertOf(page);
+  const attempt = async (current: string) => {
+    await field(page, 'Current password').fill(current);
     await field(page, 'New password').fill(TYPED.next);
+    const answered = page.waitForResponse(
+      (r) => r.request().method() === 'POST' && new URL(r.url()).pathname === '/account',
+    );
     await page.getByRole('button', { name: 'Update password' }).click();
-    const refused = alertOf(page);
-    await expect(refused).toHaveText(/^Too many attempts\. Try again in \d+ minutes?\.$/);
-    await look(page, 'account-password-rate-limited', { ...scrolled, mask: [refused] }); // the minutes
-  } finally {
-    resetRateLimits();
-  }
+    await answered;
+    // A wrong password is the field's error; the limit's refusal is the alert.
+    await expect(refused.or(page.getByText('That isn’t your current password.'))).toBeVisible();
+    return refused.isVisible();
+  };
+  for (let i = 0; i < 12 && !(await attempt('wrong-pass')); i++);
+  await attempt(TYPED.current);
+  await expect(refused).toHaveText(/^Too many attempts\. Try again in \d+ minutes?\.$/);
+  await toSignIn(page); // the tries scrolled the page: back to where the frame sits
+  await look(page, 'account-password-rate-limited', { ...scrolled, mask: [refused] }); // the minutes
 });
 
 test('account-password-vi', async ({ page, baseURL }) => {

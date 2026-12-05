@@ -211,13 +211,14 @@ export async function placeOrder(
   options: { lines?: LineSpec[]; promoCode?: string; note?: string; pointsToRedeem?: number } = {},
 ): Promise<PlacedOrder> {
   const { lines = FRAME_LINES, ...rest } = options;
-  const placed = await api<{ data: PlacedOrder }>('/orders', {
+  const placed = await api<{ data: PlacedOrder; error?: { code?: string } }>('/orders', {
     method: 'POST',
     token,
     headers: { 'Idempotency-Key': newId() },
     body: JSON.stringify({ items: await orderItems(lines), ...rest }),
   });
-  if (placed.status !== 201) throw new Error(`placing answered ${placed.status}`);
+  if (placed.status !== 201)
+    throw new Error(`placing answered ${placed.status} ${placed.body?.error?.code ?? ''}`.trim());
   return placed.body.data;
 }
 
