@@ -152,12 +152,14 @@ describe('OrdersService.placeOrder — pricing and release failures (catalog stu
     expect(deps.catalogStock.reserveStock).not.toHaveBeenCalled();
   });
 
-  it('a PriceItems outage (UNAVAILABLE, no bl-error-code) is rethrown AS-IS', async () => {
+  it('a PriceItems outage (UNAVAILABLE, no bl-error-code) becomes UPSTREAM_UNAVAILABLE', async () => {
     const deps = buildDeps();
-    const outage = serviceError(14);
-    deps.catalogMenu.priceItems.mockRejectedValueOnce(outage);
+    deps.catalogMenu.priceItems.mockRejectedValueOnce(serviceError(14));
 
-    await expect(buildService(deps).placeOrder(buildRequest(), caller)).rejects.toBe(outage);
+    const error = await buildService(deps)
+      .placeOrder(buildRequest(), caller)
+      .catch((e: unknown) => e);
+    expect(localErrorCode(error)).toBe('UPSTREAM_UNAVAILABLE');
     expect(deps.catalogStock.reserveStock).not.toHaveBeenCalled();
   });
 

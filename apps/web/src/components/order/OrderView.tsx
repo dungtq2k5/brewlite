@@ -48,8 +48,15 @@ function messageKey(order: OrderResponseDto): string {
 export function OrderView({
   order,
   payment,
+  hasPayment,
   returned,
-}: Readonly<{ order: OrderResponseDto; payment: PaymentResponseDto | null; returned: boolean }>) {
+}: Readonly<{
+  order: OrderResponseDto;
+  payment: PaymentResponseDto | null;
+  /** From `loadPayment`: false when the order's current payment answers 404. */
+  hasPayment: boolean;
+  returned: boolean;
+}>) {
   const { t, i18n } = useTranslation(['orders', 'menu']);
   const locale = i18n.language as Locale;
   // *Placed today at 14:20* · *Placed yesterday at 08:12* · *Placed 21 Oct at 17:45*.
@@ -254,7 +261,7 @@ export function OrderView({
             <PaymentFrame
               orderId={order.id}
               orderStatus={status}
-              hasPayment={order.currentPaymentId !== null}
+              hasPayment={hasPayment}
               payment={payment}
               amountVnd={order.totalVnd}
               returned={returned}

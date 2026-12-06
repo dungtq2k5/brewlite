@@ -144,6 +144,17 @@ describe('OrdersService.beginPayment', () => {
     expect(history).toHaveLength(0);
   });
 
+  it('repoints an order whose current payment was never written (no FK to payment)', async () => {
+    const order = await seedOrder();
+    const lost = newId(); // BeginPayment committed, then payment's own transaction rolled back
+    await orders.beginPayment({ orderId: order.id, userId: order.userId, paymentId: lost });
+    const next = newId();
+    await orders.beginPayment({ orderId: order.id, userId: order.userId, paymentId: next });
+
+    const updated = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
+    expect(updated.currentPaymentId).toBe(next);
+  });
+
   it('never lowers expires_at — a still-far-off deadline is kept', async () => {
     const farFuture = new Date(Date.now() + 10 * PAYMENT_WINDOW_MS);
     const order = await seedOrder({ expiresAt: farFuture });

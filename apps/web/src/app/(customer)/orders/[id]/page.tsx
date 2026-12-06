@@ -3,12 +3,11 @@ import { notFound } from 'next/navigation';
 import {
   ApiClientError,
   ordersControllerGetOrder,
-  paymentsControllerGetPayment,
   type OrderResponseDto,
-  type PaymentResponseDto,
 } from '@brewlite/api-client';
 import { OrderView } from '@/components/order/OrderView';
 import { getT } from '@/i18n/server';
+import { loadPayment } from '@/lib/order/load-payment';
 import { withRequestId } from '@/lib/with-request-id';
 import type { Metadata } from 'next';
 
@@ -29,19 +28,6 @@ const loadOrder = cache(async (id: string): Promise<OrderResponseDto> => {
   throw new Error('GET /orders/:id answered without an order');
 });
 
-/** The payment to mount — only while the order waits for one; a missing one is simply none. */
-async function loadPayment(order: OrderResponseDto): Promise<PaymentResponseDto | null> {
-  if (!order.currentPaymentId) return null;
-  if (order.status !== 'PENDING' && order.status !== 'PAYMENT_FAILED') return null;
-  try {
-    const res = await paymentsControllerGetPayment(order.currentPaymentId);
-    return res.status === 200 ? (res.data.data ?? null) : null;
-  } catch (error) {
-    if (error instanceof ApiClientError && error.status === 404) return null;
-    throw withRequestId(error);
-  }
-}
-
 export async function generateMetadata({
   params,
 }: Readonly<{ params: Promise<{ id: string }> }>): Promise<Metadata> {
@@ -60,6 +46,13 @@ export default async function OrderPage({
 }>) {
   const [{ id }, query] = await Promise.all([params, searchParams]);
   const order = await loadOrder(id);
-  const payment = await loadPayment(order);
-  return <OrderView order={order} payment={payment} returned={query.payment !== undefined} />;
+  const { payment, hasPayment } = await loadPayment(order);
+  return (
+    <OrderView
+      order={order}
+      payment={payment}
+      hasPayment={hasPayment}
+      returned={query.payment !== undefined}
+    />
+  );
 }
