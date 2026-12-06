@@ -47,7 +47,8 @@ jobs:
 
       - run: pnpm proto:lint
 
-      - run: pnpm db:generate
+      - name: Generate the Prisma clients and ERDs, and fail on a stale ERD
+        run: pnpm db:generate && git diff --exit-code docs/references/erds
 
       - run: pnpm typecheck
       - run: pnpm lint

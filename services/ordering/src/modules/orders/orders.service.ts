@@ -60,6 +60,9 @@ export interface TransitionActor {
   userId?: string;
 }
 
+/** What a customer may cancel themselves; after paying, they ask at the counter. */
+const CUSTOMER_CANCELLABLE = [OrderStatus.PENDING, OrderStatus.PAYMENT_FAILED] as const;
+
 const ORDER_STATUS_SELECT = {
   id: true,
   orderNo: true,
@@ -98,12 +101,21 @@ export class OrdersService {
     actor: TransitionActor,
     data: Prisma.OrderUpdateInput = {},
     note?: string,
+    /**
+     * Narrower than `ORDER_TRANSITIONS` for this caller (a customer can't cancel a paid order,
+     * though staff can). Checked after the scoped read, so someone else's order is still not found;
+     * the conditional update below keeps it true if the status moves meanwhile.
+     */
+    allowedFrom?: readonly OrderStatus[],
   ): Promise<OrderStatusRow> {
     const current = await tx.order.findFirst({
       where: { id: orderId, ...where },
       select: ORDER_STATUS_SELECT,
     });
     if (!current) throw rpcError('RESOURCE_NOT_FOUND', { resource: 'ORDER' });
+    if (allowedFrom && !allowedFrom.includes(current.status as OrderStatus)) {
+      throw rpcError('INVALID_STATE', { status: current.status });
+    }
     assertTransition(current.status as OrderStatus, to);
 
     const { count } = await tx.order.updateMany({
@@ -411,7 +423,8 @@ export class OrdersService {
   }
 
   /**
-   * `assertTransition` allows this only from `PENDING`/`PAYMENT_FAILED`. The stock stays
+   * Only from `PENDING`/`PAYMENT_FAILED` (product-overview §6.4): a paid order is cancelled at the
+   * counter, by staff (`StaffOrdersService.cancelPaid`), so the refund is tracked. The stock stays
    * `HELD` — releasing it is the catalog consumer's job once the relay publishes this event.
    */
   async cancelOrder(request: CancelOrderRequest, caller: Caller): Promise<CancelOrderResponse> {
@@ -424,6 +437,8 @@ export class OrdersService {
         OrderStatus.CANCELLED,
         { type: OrderActorType.CUSTOMER, userId },
         { cancelledAt: new Date(), cancelReason: CancelReason.CUSTOMER },
+        undefined,
+        CUSTOMER_CANCELLABLE,
       ),
     );
     return { order: await this.toFullOrder(updated.id) };

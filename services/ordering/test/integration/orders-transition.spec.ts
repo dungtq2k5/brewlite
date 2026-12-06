@@ -3,7 +3,7 @@ import { Test } from '@nestjs/testing';
 import type { Metadata } from '@grpc/grpc-js';
 import type { RpcException } from '@nestjs/microservices';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { canTransition, newId, OrderActorType, OrderStatus } from '@brewlite/contracts';
+import { canTransition, newId, OrderActorType, OrderStatus, Role } from '@brewlite/contracts';
 import { envSchema } from '../../src/config/env.schema.js';
 import { OrdersModule } from '../../src/modules/orders/orders.module.js';
 import { OrdersService } from '../../src/modules/orders/orders.service.js';
@@ -165,6 +165,55 @@ describe('OrdersService.transition', () => {
       .$transaction((tx) =>
         orders.transition(tx, newId(), {}, OrderStatus.CANCELLED, { type: OrderActorType.SYSTEM }),
       )
+      .catch((e: unknown) => e);
+    expect(errorCodeOf(error)).toBe('RESOURCE_NOT_FOUND');
+  });
+
+  it('a customer cancel of a PAID order is INVALID_STATE and writes nothing', async () => {
+    const promotion = await prisma.promotion.create({
+      data: {
+        id: newId(),
+        code: `PAIDCANCEL${Date.now()}`,
+        discountType: 'PERCENT',
+        discountValue: 10,
+        minSubtotalVnd: 0,
+        startsAt: new Date(Date.now() - 86_400_000),
+        endsAt: new Date(Date.now() + 86_400_000),
+        usedCount: 1,
+      },
+    });
+    const seeded = await seedOrder(OrderStatus.PAID);
+    const order = await prisma.order.update({
+      where: { id: seeded.id },
+      data: {
+        promotionId: promotion.id,
+        promoCode: promotion.code,
+        pointsRedeemed: 10,
+        pointsEarned: 2,
+        paidAt: new Date(),
+      },
+    });
+    const outboxBefore = await prisma.outboxEvent.count({ where: { aggregateId: order.id } });
+
+    const error = await orders
+      .cancelOrder({ id: order.id }, { kind: 'USER', userId: order.userId, role: Role.CUSTOMER })
+      .catch((e: unknown) => e);
+
+    expect(errorCodeOf(error)).toBe('INVALID_STATE');
+    const row = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
+    expect(row.status).toBe(OrderStatus.PAID);
+    expect(row.refundStatus).toBe('NONE');
+    expect(await prisma.orderStatusHistory.count({ where: { orderId: order.id } })).toBe(0);
+    expect(await prisma.outboxEvent.count({ where: { aggregateId: order.id } })).toBe(outboxBefore);
+    expect(await prisma.loyaltyTransaction.count({ where: { orderId: order.id } })).toBe(0);
+    const promo = await prisma.promotion.findUniqueOrThrow({ where: { id: promotion.id } });
+    expect(promo.usedCount).toBe(1);
+  });
+
+  it('someone else’s order is still RESOURCE_NOT_FOUND to a customer cancel', async () => {
+    const order = await seedOrder(OrderStatus.PENDING);
+    const error = await orders
+      .cancelOrder({ id: order.id }, { kind: 'USER', userId: newId(), role: Role.CUSTOMER })
       .catch((e: unknown) => e);
     expect(errorCodeOf(error)).toBe('RESOURCE_NOT_FOUND');
   });

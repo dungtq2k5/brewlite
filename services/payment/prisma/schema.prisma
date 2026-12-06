@@ -4,6 +4,15 @@ generator client {
   moduleFormat = "cjs"
 }
 
+// The database's ERD, Mermaid in Markdown, beside the other services' (docs/README.md, Diagrams).
+// Regenerated with the client — never edit it by hand; CI fails when it is stale. Off in the images
+// (DISABLE_ERD, Dockerfile.service), which have no docs/.
+generator erd {
+  provider = "prisma-erd-generator"
+  output   = "../../../docs/references/erds/payment-service.md"
+  theme    = "default"
+}
+
 datasource db {
   provider = "postgresql"
 }
