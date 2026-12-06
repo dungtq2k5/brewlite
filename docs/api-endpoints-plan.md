@@ -428,7 +428,7 @@ Stripe ──webhook──▶ gateway ──raw body──▶ payment
   verify signature · insert P-3 (duplicate → 200, stop)
   checkout.session.completed (paid) → P-1 SUCCEEDED + outbox payment.payment.succeeded
 ordering consumer:
-  order PENDING / PAYMENT_FAILED → PAID, O-3, O-6 EARN, O-5 + outbox ordering.order.status_changed
+  order PENDING → PAID, O-3, O-6 EARN, O-5 + outbox ordering.order.status_changed
   order CANCELLED               → outbox ordering.payment.rejected → payment refunds (ORDER_NOT_PAYABLE)
   already PAID or later         → nothing (a redelivery)
 ```

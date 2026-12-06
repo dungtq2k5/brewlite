@@ -108,6 +108,16 @@ The repository's [README](../README.md) is the entry point: prerequisites, the q
 
 ---
 
+## `references/` — how it behaves, and what bites
+
+| Document | Answers |
+| :---- | :---- |
+| [references/flows/](./references/flows/README.md) | **What happens, end to end**, one path per document: sign-in, the menu, placing an order, paying, an order's lifecycle, events and live updates. Each ends with its edge cases and a *symptom → where to look* table. They describe and never decide: when one disagrees with a core document, the flow is wrong. |
+| [references/erds/](./references/erds/) | **One entity-relationship diagram per database** (`identity-service.md`, `catalog-service.md`, `ordering-service.md`, `payment-service.md`), generated from each `schema.prisma` by `prisma-erd-generator`. Never edit them by hand; CI fails when one is stale. rdm-spec stays the authority on what a column means. |
+| [references/known-gaps.md](./references/known-gaps.md) | **Real gaps that bite silently**, each with the file that proves it |
+
+---
+
 ## Working documents and the archive
 
 `docs/archive/` is **git-ignored scratch**: the course brief (`brewlite-requirements.pdf`), reference material from another project (`ref/`), the numbered implementation docs (`impls/NN-*.md`) with their review notes (`temp/`), and the design docs for the web app's screens (`designs/`) with the designer's handoff notes.
@@ -118,7 +128,7 @@ An implementation doc exists to carry one slice of work from prose into code, fo
 
 ## Diagrams
 
-Diagrams live **inside** the document they illustrate — a state machine in product-overview, a flow in api-endpoints-plan, a decision's picture in its ADR — never in a folder of their own. Use `text` code fences (or mermaid where GitHub rendering matters); never an exported image or a `.drawio` file, whose diffs cannot be reviewed. There is no unified ERD: the four databases share no foreign key, and a merged diagram would draw relations that do not exist.
+Diagrams live **inside** the document they illustrate — a state machine in product-overview, a flow in api-endpoints-plan or `references/flows/`, a decision's picture in its ADR — never in a folder of their own, except the generated ERDs. Use `text` code fences (or mermaid where GitHub rendering matters); never an exported image or a `.drawio` file, whose diffs cannot be reviewed. There is no unified ERD: the four databases share no foreign key, and a merged diagram would draw relations that do not exist. Each database has its own, generated into `references/erds/`, and a cross-service id has no edge in it. **One known flaw:** the generator draws a self-relation as one-to-one, so identity's `users.deleted_by` shows as `|o--|o` though one admin deactivates many users.
 
 ---
 

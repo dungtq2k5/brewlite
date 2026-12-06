@@ -239,6 +239,7 @@ payment  → brewlite_payment  + brewlite_payment_test  + brewlite_payment_shado
 - The generator is **`prisma-client`** with an explicit `output` — ours is `../generated/prisma` (outside `src/`, git-ignored) — and **`moduleFormat = "cjs"`**.
 - **The URL is not in `schema.prisma`.** It lives in `prisma.config.ts`, which imports `dotenv/config` (Prisma no longer loads `.env`).
 - `migrate dev` no longer runs `generate` or the seed; both are explicit scripts.
+- **A second generator, `erd`** (`prisma-erd-generator`), sits beside `prisma-client` in every schema and writes that database's diagram to `docs/references/erds/<svc>-service.md` as Mermaid text, so no browser is involved. Its Mermaid renderer is an optional peer and isn't installed. The images build without `docs/`, so `Dockerfile.service` sets `DISABLE_ERD=true`, and `turbo.json` passes it through to `db:generate` (strict env mode would drop it).
 - ⚠️ The SWC builder compiles only `src/` unless told otherwise: each service's `nest-cli.json` sets `compilerOptions.builder: { type: 'swc', options: { filenames: ['src', 'generated'] } }` — nested under `options`, not top-level — or `dist` has no Prisma client. Both directories keep their prefix in `dist`, so the entry point is **`dist/src/main.js`**.
 - ⚠️ **Prisma 7.10's generator can emit relative imports with a literal `.ts` extension** (seen on identity's and ordering's schemas, not catalog's, with the same generator block). SWC does not rewrite import specifiers, so the built image fails with `Cannot find module './internal/class.ts'` — and only the Docker build shows it. A service whose generated client has them chains `brewlite-fix-prisma-imports` — a `bin` of `packages/config`, taking the service directory — onto its `db:generate`, rewriting `./x.ts` to `./x.js` before SWC runs. Shared across services rather than duplicated per service (development-conventions §3.1). Remove it when a Prisma release fixes the generator.
 
@@ -482,7 +483,7 @@ Locally the SDK talks to the **Firebase Auth emulator**, which offers fake Googl
 3. `pnpm lint:md` and the repo guard specs
 4. Integration tests against the project's own Compose stack (`docker compose up -d --wait`) — the same file as local, not separate CI service containers
 5. `turbo run build`
-6. OpenAPI, the Orval client (`pnpm --filter @brewlite/api-client generate`) and `buf generate` drift checks — regenerate, fail on a non-empty diff
+6. OpenAPI, the Orval client (`pnpm --filter @brewlite/api-client generate`) and `buf generate` drift checks — regenerate, fail on a non-empty diff. The ERDs likewise: the `pnpm db:generate` step ends with `git diff --exit-code docs/references/erds`
 7. Prisma migration drift check per service
 8. **Dependency audit** — `pnpm audit --prod --audit-level high` right after the install; deliberate ignores live only in `pnpm-workspace.yaml`'s `auditConfig`, each with its reason (conventions §17)
 9. **Coverage** — `turbo run test:coverage` (every tier, one run per package; it replaces a plain integration run), the e2e suite on the web's **coverage build**, the web's merge, then `scripts/coverage-check.mjs` (conventions §16.5)
