@@ -58,3 +58,6 @@ The first release: ordering ahead and paying without cash at one small coffee sh
 
 - *Continue with Apple*: it is built behind a flag that is off, because it needs a paid Apple Developer account.
 - Password reset by email, delivery, table service and cash: out of scope (product overview §11.4).
+
+[Unreleased]: https://github.com/dungtq2k5/brewlite/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/dungtq2k5/brewlite/releases/tag/v1.0.0
