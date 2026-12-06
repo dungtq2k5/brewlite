@@ -57,7 +57,7 @@ sequenceDiagram
 
 **Placing emits no event.** The first event of an order's life is its first transition, usually `PENDING → PAID`.
 
-**Every refusal placing can give:** `IDEMPOTENCY_KEY_REQUIRED`, `IDEMPOTENCY_KEY_REUSED`, `PRODUCT_UNAVAILABLE`, `OPTION_INVALID`, `OUT_OF_STOCK`, `STOCK_CONTENDED`, `PROMO_CODE_INVALID`, `POINTS_INSUFFICIENT`, `ORDER_TOTAL_TOO_LOW`, `ORDER_TOTAL_TOO_HIGH`. If catalog is unreachable, `503 UPSTREAM_UNAVAILABLE`.
+**Every refusal placing can give:** `IDEMPOTENCY_KEY_REQUIRED`, `IDEMPOTENCY_KEY_REUSED`, `PRODUCT_UNAVAILABLE`, `OPTION_INVALID`, `OUT_OF_STOCK`, `STOCK_CONTENDED`, `PROMO_CODE_INVALID`, `POINTS_INSUFFICIENT`, `ORDER_TOTAL_TOO_LOW`, `ORDER_TOTAL_TOO_HIGH`. If catalog is unreachable, `503 UPSTREAM_UNAVAILABLE`; if it is too slow, `504 UPSTREAM_TIMEOUT` (`rethrowCatalogError`).
 
 ## 3. The reservation's lifecycle
 
@@ -86,7 +86,7 @@ sequenceDiagram
 | `ReserveStock` times out | the order is refused **and** `ReleaseStock` is called | the reservation may have committed anyway |
 | A promo code used up between quote and place | refused at place | the promotion is locked and re-checked inside the transaction |
 | Points spent elsewhere meanwhile | refused (`POINTS_INSUFFICIENT`) | checked before reserving, and again under the lock |
-| catalog down | `503 UPSTREAM_UNAVAILABLE` | an order cannot exist without authoritative prices |
+| catalog down, or too slow | `503 UPSTREAM_UNAVAILABLE`, or `504 UPSTREAM_TIMEOUT` | an order cannot exist without authoritative prices |
 
 ## 5. When it misbehaves — where to look first
 

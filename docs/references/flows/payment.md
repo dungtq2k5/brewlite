@@ -39,7 +39,7 @@ sequenceDiagram
 - **The advisory lock serialises every `CreatePayment` for one order.** Without it, two tabs with different keys would both pass the "open payment?" check and both call `BeginPayment`, and the order would point at a payment that doesn't exist.
 - **`BeginPayment`** (`OrdersService.beginPayment`) reads the order first (`ORDER_NOT_PAYABLE` if it isn't the caller's, payable and before its deadline). From `PENDING` it is one conditional update, with no history row. From `PAYMENT_FAILED` it is a full transition back to `PENDING`, with a history row **and** an `ordering.order.status_changed` event. `expires_at` is only ever raised, never lowered.
 - **`BeginPayment` and the expiry job race, and the first commit wins.** `BeginPayment`'s update requires `expires_at > now`; `OrdersExpireJob`'s requires `expires_at <= now`; both require `status IN (PENDING, PAYMENT_FAILED)`. A payment started in the same second as the expiry tick is never half-applied.
-- **`BeginPayment` commits in ordering before payment calls Stripe.** If Stripe then fails, or payment's transaction times out, payment rolls back but the order still names that payment as its current one. The order's page treats a current payment that doesn't exist as **no payment**, and offers to start a new one; `BeginPayment` then overwrites the pointer.
+- **`BeginPayment` commits in ordering before payment calls Stripe.** If Stripe then fails, or payment's transaction times out, payment rolls back but the order still names that payment as its current one. The order's page (`loadPayment`) treats a current payment that answers 404 as **no payment** and starts a new one on arrival. `BeginPayment`'s condition never looks at the pointer, so it overwrites it. Any other failure to load the payment is an error, never "none".
 - **The amount is ordering's**, read inside `BeginPayment`. Stripe gets one line, *BrewLite order #N*, priced at the order's total in VND. VND has no minor unit, so it is never multiplied by 100.
 - **Stripe's own timeout does not fire when Stripe is unreachable.** payment wraps every call in `STRIPE_TIMEOUT_MS` and answers `503 PAYMENT_PROVIDER_UNAVAILABLE`.
 
@@ -90,7 +90,7 @@ If the order was cancelled before the success arrived (it expired in the same mi
 | The same webhook twice | the second is acknowledged, nothing done | the event id is unique |
 | A webhook for an unknown session | logged, answered `200` | retrying it can never succeed |
 | Success after cancellation | the order stays `CANCELLED`; a full refund, recorded in payment | §3 |
-| Stripe fails after `BeginPayment` | payment rolls back; the order still names that payment; the page offers a new one | ordering committed first |
+| Stripe fails after `BeginPayment` | payment rolls back; the order still names that payment; the page starts a new one | ordering committed first; a 404 payment counts as none |
 | Stripe unreachable | `503 PAYMENT_PROVIDER_UNAVAILABLE` within `STRIPE_TIMEOUT_MS` | the SDK's own timeout doesn't fire |
 | The fake provider in production | refused at boot (env validation) | a switch that marks orders paid must be impossible there |
 
@@ -102,4 +102,4 @@ If the order was cancelled before the success arrived (it expired in the same mi
 | Webhook arrives, answered 400 | `WEBHOOK_SIGNATURE_INVALID`: the gateway must forward the **raw** body (`rawBody: true`); the `stripe-signature` header present; the right `STRIPE_WEBHOOK_SECRET`; payment not running the **fake** provider, which refuses every webhook |
 | Payment `SUCCEEDED`, order not `PAID` | the outbox row was published? `PaymentSucceededConsumer`'s redeliveries, then the `DLQ` stream |
 | *Confirming your payment…* never ends | most likely the order never became `PAID` (the row above). The page re-reads on every event and every reconnect, so a stream that drops and comes back fixes itself. |
-| The order points at a payment that doesn't exist | Stripe failed after `BeginPayment` committed (§1); the page offers a new payment |
+| The order points at a payment that doesn't exist | Stripe failed after `BeginPayment` committed (§1); the page starts a new payment on the next visit |

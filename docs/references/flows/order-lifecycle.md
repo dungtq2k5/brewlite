@@ -28,12 +28,12 @@ stateDiagram-v2
 
 `ORDER_TRANSITIONS` in `packages/contracts` is the single encoding, and `canTransition` is the one question it answers. `OrdersService.transition` reads the order, asserts the move (`assertTransition`), then writes with a **conditional update on the status it read**, so two racing moves cannot both succeed. Any other move is refused as `409 INVALID_STATE`. An order outside the caller's scope (someone else's) is `404 RESOURCE_NOT_FOUND`.
 
-**Who may ask for which move is narrower than the table.** The customer's cancel (`cancelOrder`) only matches `PENDING` and `PAYMENT_FAILED`. Staff advance only to `PREPARING`, `READY` or `COMPLETED` (the gateway's `advanceStatusSchema`), and cancel only a `PAID` order (`cancelPaid` checks first). Only payment's events produce `PAID` and `PAYMENT_FAILED`.
+**Who may ask for which move is narrower than the table.** The customer's cancel (`cancelOrder`) passes `transition()` the statuses it may leave (`CUSTOMER_CANCELLABLE`: `PENDING`, `PAYMENT_FAILED`), checked after the ownership read: a paid order is `409 INVALID_STATE`, someone else's is still `404`. Staff advance only to `PREPARING`, `READY` or `COMPLETED` (the gateway's `advanceStatusSchema`), and cancel only a `PAID` order (`cancelPaid` checks first). Only payment's events produce `PAID` and `PAYMENT_FAILED`.
 
 **Moves absent on purpose:**
 
 - **A `PREPARING` order cannot be cancelled.** The drink is being made.
-- **A customer cannot cancel a paid order.** They ask at the counter, where staff can. The table allows `PAID → CANCELLED` for staff, so the customer's cancel restricts its own `where` to the unpaid statuses.
+- **A customer cannot cancel a paid order.** They ask at the counter, where staff can. The table allows `PAID → CANCELLED` for staff, so the customer's cancel narrows it (`CUSTOMER_CANCELLABLE`). The page shows *This order can't be cancelled any more.* and re-reads, for a payment that lands between render and tap.
 - **Nothing leaves `COMPLETED` or `CANCELLED`.** A refund changes `refund_status`, never the status.
 
 Every move records who made it and when (`order_status_history`). That history is what the tracking page shows.
@@ -55,7 +55,7 @@ Each row writes one `ordering.order.status_changed` outbox row, published by the
 
 `OrdersExpireJob` (`orders-expire`, every minute, through BullMQ) cancels `PENDING` and `PAYMENT_FAILED` orders past `expires_at`, which placing sets from `ORDER_UNPAID_TTL_MS`. **The deadline is inside the conditional update**, not only in the job's select. A payment that starts in the same second raises `expires_at` first, and the tick's update then matches nothing (see [payment](./payment.md) §1).
 
-BullMQ registers one scheduler with a stable id, so every replica registers the same schedule and only one runs each tick. One order failing to cancel doesn't stop the rest; it is logged as a warning and retried on the next tick. `pnpm --filter @brewlite/ordering job:run orders-expire` runs it once by hand, after a build.
+BullMQ registers one scheduler with a stable id, so every replica registers the same schedule and only one runs each tick. One order failing to cancel doesn't stop the rest. Losing the race to a payment (`INVALID_STATE`, `RESOURCE_NOT_FOUND`) is expected and logged at debug; any other failure is a warning (*order … could not be expired*). Either way the next tick reconsiders it. `pnpm --filter @brewlite/ordering job:run orders-expire` runs it once by hand, after a build.
 
 ## 4. Staff cancel a paid order
 
