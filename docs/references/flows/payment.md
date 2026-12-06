@@ -31,7 +31,7 @@ sequenceDiagram
     S-->>Pay: session id, expiry, client secret
     Pay->>Pay: store the session id and expiry
   else fake provider
-    Pay->>Pay: nothing; the page shows Simulate success / failure
+    Pay->>Pay: nothing (the page shows Simulate success / failure)
   end
   Pay-->>W: 201 a new payment (200 a returned one)
 ```

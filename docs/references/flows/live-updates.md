@@ -62,7 +62,7 @@ sequenceDiagram
   G-->>B: event: order.status (through the Route Handler)
   B->>B: router.refresh(): re-read the order over HTTP
   opt the frame is final (COMPLETED, CANCELLED)
-    G-->>B: the stream ends; the page shows a final status and closes its EventSource
+    G-->>B: the stream ends, and the page shows a final status and closes its EventSource
   end
 ```
 
