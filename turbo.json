@@ -10,7 +10,8 @@
   "tasks": {
     "db:generate": {
       "outputs": ["generated/**"],
-      "cache": false
+      "cache": false,
+      "passThroughEnv": ["DISABLE_ERD"]
     },
     "build": {
       "dependsOn": ["^build", "db:generate"],

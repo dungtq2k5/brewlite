@@ -24,6 +24,8 @@ COPY --from=prune /repo/out/full/ .
 # resolve, so build time gets placeholders.
 ENV DATABASE_URL=postgresql://build:build@localhost:5432/build
 ENV DATABASE_URL_SHADOW=postgresql://build:build@localhost:5432/build_shadow
+# The schemas' ERD generator writes into docs/, which the image doesn't have — off here.
+ENV DISABLE_ERD=true
 RUN pnpm turbo run build --filter @brewlite/${SERVICE}
 RUN pnpm --filter @brewlite/${SERVICE} --prod deploy /repo/deploy --legacy
 
